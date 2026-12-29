@@ -32,10 +32,7 @@ export function PageHero({ eyebrow, title, description, image, children }: PageH
         </>
       ) : null}
       <div className="shell pt-32 pb-14 sm:pt-40 sm:pb-20">
-        <p className="eyebrow flex items-center gap-3 text-ember">
-          <span aria-hidden className="h-px w-8 bg-ember" />
-          {eyebrow}
-        </p>
+        <p className="eyebrow text-ember">{eyebrow}</p>
         <h1 className="display mt-5 max-w-4xl text-5xl text-bone sm:text-6xl lg:text-7xl xl:text-8xl">
           {title}
         </h1>

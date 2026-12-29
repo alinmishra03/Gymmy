@@ -25,7 +25,7 @@ const PAYMENT_TONES: Record<string, "ember" | "positive" | "caution" | "muted" |
   "Trial Period": "ember",
   Scheduled: "caution",
   Refunded: "muted",
-  "Demo Record": "neutral",
+  "Sample Record": "neutral",
 };
 
 export function PaymentStatusBadge({ status }: { status: string }) {

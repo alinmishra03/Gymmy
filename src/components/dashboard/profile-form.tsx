@@ -78,7 +78,7 @@ function ProfileFields({ initial }: { initial: UserProfile }) {
       <div className="flex flex-wrap items-center gap-4 xl:col-span-2">
         <Button type="submit">Save changes</Button>
         <p role="status" aria-live="polite" className="text-sm text-fog">
-          {saved ? "Checked. This is a demo, so changes are not stored after you leave this page." : ""}
+          {saved ? "Checked. Accounts are not live yet, so changes are not stored after you leave this page." : ""}
         </p>
       </div>
     </form>

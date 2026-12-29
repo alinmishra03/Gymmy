@@ -17,7 +17,7 @@ export interface AdminTrialRow {
   selectedPlan: PlanId;
   startedLabel: string;
   endsLabel: string;
-  state: "Active Trial" | "Ending Soon" | "Converted (Demo)" | "Expired";
+  state: "Active Trial" | "Ending Soon" | "Converted (Sample)" | "Expired";
 }
 
 export interface AdminSubscriptionRow {
@@ -43,5 +43,5 @@ export interface AdminPaymentRow {
   planName: string;
   dateLabel: string;
   amountLabel: string;
-  status: "Demo Record" | "Trial Period" | "Scheduled" | "Refunded";
+  status: "Sample Record" | "Trial Period" | "Scheduled" | "Refunded";
 }

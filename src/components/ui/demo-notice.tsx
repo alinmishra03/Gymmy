@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 /** Clearly marks frontend-only functionality so nothing reads as a live integration. */
 export function DemoNotice({
   children,
-  title = "Frontend demo",
+  title = "Not live yet",
   className,
 }: {
   children: React.ReactNode;

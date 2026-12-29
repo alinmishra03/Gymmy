@@ -13,24 +13,24 @@ import {
 } from "../models/workout-log";
 
 /**
- * Clearly labelled DEMO data used strictly in Phase 1 frontend previews.
+ * Clearly labelled sample data used strictly in Phase 1 frontend previews.
  * Replace with real API calls in Phase 2 (Backend) and Phase 3 (Subscription).
  */
 export const DEMO_USER: UserProfile = {
   id: "demo-user-01",
-  fullName: "Jordan Patel (Demo)",
-  email: "jordan.demo@gymmy.example",
+  fullName: "Jordan Patel (Sample)",
+  email: "jordan.sample@gymmy.example",
   role: "member",
   fitnessLevel: "Intermediate",
   preferredEnvironment: "Hybrid",
   weeklyGoalSessions: 4,
-  memberSinceLabel: "Demo Preview Profile",
+  memberSinceLabel: "Sample profile",
   avatarInitials: "JP",
 };
 
 export const DEMO_SUBSCRIPTION: ActiveSubscriptionSummary = {
   planId: "quarterly",
-  planName: "Quarterly Plan (Demo Preview)",
+  planName: "Quarterly Plan (Sample)",
   status: "trialing",
   trialDaysRemaining: 7,
   renewalDateLabel: "Configurable — no live charge",
@@ -81,7 +81,7 @@ export const DEMO_CATEGORY_BREAKDOWN: CategoryBreakdownItem[] = [
 export const DEMO_WORKOUT_LOGS: WorkoutLogEntry[] = [
   {
     id: "log-01",
-    dateLabel: "Mon · Demo Week",
+    dateLabel: "Mon · Sample Week",
     sessionTitle: "Lower Body Strength",
     programTitle: "Progressive Strength Builder",
     durationMinutes: 55,
@@ -89,7 +89,7 @@ export const DEMO_WORKOUT_LOGS: WorkoutLogEntry[] = [
   },
   {
     id: "log-02",
-    dateLabel: "Tue · Demo Week",
+    dateLabel: "Tue · Sample Week",
     sessionTitle: "Desk Reset Sequence",
     programTitle: "Daily Mobility & Joint Flow",
     durationMinutes: 20,
@@ -97,7 +97,7 @@ export const DEMO_WORKOUT_LOGS: WorkoutLogEntry[] = [
   },
   {
     id: "log-03",
-    dateLabel: "Wed · Demo Week",
+    dateLabel: "Wed · Sample Week",
     sessionTitle: "Recovery & Walk",
     programTitle: "Daily Mobility & Joint Flow",
     durationMinutes: 25,
@@ -105,7 +105,7 @@ export const DEMO_WORKOUT_LOGS: WorkoutLogEntry[] = [
   },
   {
     id: "log-04",
-    dateLabel: "Thu · Demo Week",
+    dateLabel: "Thu · Sample Week",
     sessionTitle: "Upper Body Push & Pull",
     programTitle: "Progressive Strength Builder",
     durationMinutes: 50,
@@ -116,16 +116,16 @@ export const DEMO_WORKOUT_LOGS: WorkoutLogEntry[] = [
 export const DEMO_PAYMENT_HISTORY: PaymentRecord[] = [
   {
     id: "pay-01",
-    reference: "DEMO-TRIAL-0001",
-    dateLabel: "Demo Start Date",
+    reference: "SAMPLE-TRIAL-0001",
+    dateLabel: "Sample Start Date",
     planName: "Quarterly Plan (7-Day Trial)",
-    amountLabel: "₹0 (Demo Trial)",
+    amountLabel: "₹0 (Sample Trial)",
     status: "Trial Period",
     methodLabel: "No payment method collected",
   },
   {
     id: "pay-02",
-    reference: "DEMO-SCHED-0002",
+    reference: "SAMPLE-SCHED-0002",
     dateLabel: "After Trial (Preview)",
     planName: "Quarterly Plan",
     amountLabel: getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "quarterly"),

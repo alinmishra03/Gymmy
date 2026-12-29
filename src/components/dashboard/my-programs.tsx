@@ -63,7 +63,7 @@ export function MyPrograms({ programs }: { programs: EnrolledProgramProgress[] }
                 ) : null}
               </div>
               <p className="mt-4 text-xs text-smoke">
-                Progress changes here are a demo and reset when you leave the page.{" "}
+                Progress changes here are a preview and reset when you leave the page.{" "}
                 <Link href="/programs" className="text-fog underline underline-offset-4 hover:text-bone">
                   Browse more programs
                 </Link>

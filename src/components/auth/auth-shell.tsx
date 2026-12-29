@@ -27,7 +27,7 @@ export function AuthShell({
           <h1 className="display text-5xl text-bone sm:text-6xl">{title}</h1>
           <p className="mt-4 text-base leading-relaxed text-fog">{description}</p>
           <DemoNotice className="mt-6">
-            Authentication is not connected yet. Forms validate in your browser and open a demo session — no account is
+            Authentication is not connected yet. Forms validate in your browser and open a preview with sample data — no account is
             created and no password is sent or stored.
           </DemoNotice>
           <div className="mt-8">{children}</div>

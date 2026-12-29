@@ -30,7 +30,7 @@ export function ForgotPasswordForm() {
         <p className="mt-2 text-sm leading-relaxed text-fog">
           You can still preview the next step of the flow below.
         </p>
-        <ButtonLink href="/reset-password?token=demo" variant="outline" className="mt-5">
+        <ButtonLink href="/reset-password?token=preview" variant="outline" className="mt-5">
           Preview reset screen
         </ButtonLink>
       </div>
@@ -43,7 +43,7 @@ export function ForgotPasswordForm() {
         <Input id="forgot-email" name="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} invalid={Boolean(error)} placeholder="you@example.com" />
       </Field>
       <Button type="submit" size="lg" className="w-full">
-        Send reset link (demo)
+        Send reset link (preview)
       </Button>
     </form>
   );

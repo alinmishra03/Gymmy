@@ -17,12 +17,12 @@ type Variant = "member" | "admin";
 const COPY: Record<Variant, { label: string; banner: string; root: string }> = {
   member: {
     label: "Member dashboard",
-    banner: "Demo data — this dashboard is a frontend preview. Nothing shown here is saved or billed.",
+    banner: "Sample data — this dashboard is a frontend preview. Nothing shown here is saved or billed.",
     root: "/dashboard",
   },
   admin: {
     label: "Admin console",
-    banner: "Demo data — this console is an interface preview with no real administrative access or database.",
+    banner: "Sample data — this console is an interface preview with no real administrative access or database.",
     root: "/admin",
   },
 };
@@ -62,7 +62,7 @@ function SidebarBody({ variant, pathname, onNavigate }: { variant: Variant; path
   const router = useRouter();
   const user =
     variant === "admin"
-      ? { fullName: "Demo Administrator", email: "admin.demo@gymmy.example", avatarInitials: "DA" }
+      ? { fullName: "Sample Administrator", email: "admin.sample@gymmy.example", avatarInitials: "SA" }
       : session.user ?? DEMO_USER;
 
   const signOut = async () => {
@@ -95,7 +95,7 @@ function SidebarBody({ variant, pathname, onNavigate }: { variant: Variant; path
           {variant === "member" && session.isAuthenticated ? (
             <button type="button" onClick={signOut} className="flex h-10 items-center gap-3 rounded-[3px] px-3 text-left text-sm text-fog hover:bg-graphite/60 hover:text-bone">
               <LogOut aria-hidden className="size-4 text-smoke" />
-              Sign out of demo
+              Sign out of preview
             </button>
           ) : null}
         </div>

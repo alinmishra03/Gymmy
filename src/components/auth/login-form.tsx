@@ -51,7 +51,7 @@ export function LoginForm() {
         Keep me signed in on this device
       </label>
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
-        {pending ? "Opening demo session…" : "Login (demo)"}
+        {pending ? "Opening preview…" : "Login (preview)"}
       </Button>
     </form>
   );

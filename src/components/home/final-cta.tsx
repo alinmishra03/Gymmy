@@ -17,8 +17,7 @@ export function FinalCta() {
       <div aria-hidden className="absolute inset-0 -z-10 bg-ink/65" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-ink via-ink/70 to-transparent" />
       <Reveal className="shell py-24 sm:py-32 lg:py-40">
-        <p className="eyebrow flex items-center gap-3 text-ember">
-          <span aria-hidden className="h-px w-8 bg-ember" />
+        <p className="eyebrow text-ember">
           {TRIAL_DURATION_DAYS}-day free trial
         </p>
         <h2 id="final-cta" className="display mt-5 max-w-3xl text-6xl text-bone sm:text-7xl lg:text-8xl">

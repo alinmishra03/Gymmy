@@ -48,6 +48,6 @@ export interface PaymentRecord {
   dateLabel: string;
   planName: string;
   amountLabel: string;
-  status: "Demo Record" | "Trial Period" | "Scheduled" | "Refunded";
+  status: "Sample Record" | "Trial Period" | "Scheduled" | "Refunded";
   methodLabel: string;
 }

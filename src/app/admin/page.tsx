@@ -25,12 +25,12 @@ export default function AdminOverviewPage() {
     <div className="space-y-8">
       <ConsoleHeader
         title="Admin overview"
-        description="A preview of the admin console using sample records. Figures are counted from the demo dataset, not from real members."
+        description="A preview of the admin console using sample records. Figures are counted from the sample dataset, not from real members."
       />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label="Sample users" value={DEMO_ADMIN_USERS.length} note="Records in the demo dataset" icon={Users} />
-        <StatCard label="Open trials" value={openTrials.length} note="Active or ending soon (demo)" icon={Timer} />
+        <StatCard label="Sample users" value={DEMO_ADMIN_USERS.length} note="Records in the sample dataset" icon={Users} />
+        <StatCard label="Open trials" value={openTrials.length} note="Active or ending soon (sample)" icon={Timer} />
         <StatCard label="Active subscriptions" value={activeSubscriptions.length} note="Of the sample subscriptions" icon={WalletCards} />
         <StatCard label="Content items" value={WORKOUT_PROGRAMS.length + NUTRITION_GUIDES.length} note={WORKOUT_PROGRAMS.length + " programs · " + NUTRITION_GUIDES.length + " guides"} icon={Dumbbell} />
       </div>

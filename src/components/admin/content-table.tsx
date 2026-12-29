@@ -17,7 +17,7 @@ export interface ContentRow {
   href: string;
 }
 
-/** Shared list for programs and nutrition content with a local (demo) publish toggle. */
+/** Shared list for programs and nutrition content with a local (preview) publish toggle. */
 export function ContentTable({
   rows,
   noun,
@@ -79,7 +79,7 @@ export function ContentTable({
         ]}
       />
       <p className="border-t hairline px-5 py-3 text-xs text-smoke sm:px-6">
-        Publish toggles are a demo and do not change the public site.
+        Publish toggles are not connected and do not change the public site.
       </p>
     </Panel>
   );

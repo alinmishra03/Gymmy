@@ -21,10 +21,7 @@ export function SectionHeading({
 }: SectionHeadingProps) {
   return (
     <div className={cn("max-w-2xl", align === "center" && "mx-auto text-center", className)}>
-      <p className="eyebrow flex items-center gap-3 text-ember">
-        <span aria-hidden className={cn("h-px w-8 bg-ember", align === "center" && "hidden")} />
-        {eyebrow}
-      </p>
+      <p className="eyebrow text-ember">{eyebrow}</p>
       <Tag
         id={id}
         className={cn(

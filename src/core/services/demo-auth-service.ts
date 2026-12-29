@@ -61,7 +61,8 @@ export const demoAuthService: AuthService = {
       return cachedSession;
     }
     try {
-      const user = JSON.parse(raw) as UserProfile;
+      // The label comes from the current copy, so sessions saved by older versions do not show outdated wording.
+      const user: UserProfile = { ...(JSON.parse(raw) as UserProfile), memberSinceLabel: DEMO_USER.memberSinceLabel };
       cachedSession = { user, isAuthenticated: true, mode: "frontend-demo" };
     } catch {
       cachedSession = SIGNED_OUT;
@@ -100,7 +101,7 @@ export const demoAuthService: AuthService = {
       ok: true,
       mode: "frontend-demo",
       message:
-        "Demo only — no email was sent. Email delivery is connected in Phase 2.",
+        "Not available yet — no email was sent. Email delivery is connected in Phase 2.",
     };
   },
 
@@ -109,7 +110,7 @@ export const demoAuthService: AuthService = {
       ok: true,
       mode: "frontend-demo",
       message:
-        "Demo only — no password was changed. Account storage is connected in Phase 2.",
+        "Not available yet — no password was changed. Account storage is connected in Phase 2.",
     };
   },
 

@@ -64,7 +64,7 @@ export function RegisterForm() {
         ) : null}
       </div>
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
-        {pending ? "Opening demo session…" : "Create account (demo)"}
+        {pending ? "Opening preview…" : "Create account (preview)"}
       </Button>
     </form>
   );

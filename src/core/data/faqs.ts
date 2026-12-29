@@ -36,7 +36,7 @@ export const FAQS: FaqItem[] = [
     id: "faq-auth",
     question: "Are login, registration, and checkout currently active?",
     answer:
-      "Not yet. During Phase 1, the authentication screens, checkout flow, member dashboard, and admin console are fully styled, responsive frontend interfaces using clearly labelled demo data. Live accounts and database persistence are scheduled for Phase 2.",
+      "Not yet. During Phase 1, the authentication screens, checkout flow, member dashboard, and admin console are fully styled, responsive frontend interfaces using clearly labelled sample data. Live accounts and database persistence are scheduled for Phase 2.",
   },
   {
     id: "faq-mobile",

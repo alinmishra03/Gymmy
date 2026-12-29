@@ -46,11 +46,11 @@ export function SubscriptionsTable({ rows }: { rows: AdminSubscriptionRow[] }) {
   );
 }
 
-const TRIAL_FILTERS = ["All", "Active Trial", "Ending Soon", "Converted (Demo)", "Expired"] as const;
+const TRIAL_FILTERS = ["All", "Active Trial", "Ending Soon", "Converted (Sample)", "Expired"] as const;
 const TRIAL_TONES = {
   "Active Trial": "ember",
   "Ending Soon": "caution",
-  "Converted (Demo)": "positive",
+  "Converted (Sample)": "positive",
   Expired: "muted",
 } as const;
 
@@ -79,7 +79,7 @@ export function TrialsTable({ rows }: { rows: AdminTrialRow[] }) {
   );
 }
 
-const PAYMENT_FILTERS = ["All", "Demo Record", "Trial Period", "Scheduled", "Refunded"] as const;
+const PAYMENT_FILTERS = ["All", "Sample Record", "Trial Period", "Scheduled", "Refunded"] as const;
 
 export function PaymentsTable({ rows }: { rows: AdminPaymentRow[] }) {
   const [status, setStatus] = useState<(typeof PAYMENT_FILTERS)[number]>("All");

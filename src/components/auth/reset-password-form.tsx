@@ -22,7 +22,7 @@ export function ResetPasswordForm() {
     setErrors(result.errors);
     if (!result.valid) return;
     const response = await authService.resetPassword({
-      token: params.get("token") ?? "demo",
+      token: params.get("token") ?? "preview",
       password,
       confirmPassword,
     });
@@ -51,7 +51,7 @@ export function ResetPasswordForm() {
         <PasswordInput id="reset-confirm" name="confirm-password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} invalid={Boolean(errors.confirmPassword)} />
       </Field>
       <Button type="submit" size="lg" className="w-full">
-        Update password (demo)
+        Update password (preview)
       </Button>
     </form>
   );

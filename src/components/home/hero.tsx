@@ -38,8 +38,7 @@ export function Hero({ facts }: { facts: { value: string; label: string }[] }) {
       <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-32 bg-linear-to-b from-ink/70 to-transparent" />
 
       <div className="shell pt-28 pb-10 lg:pb-14">
-        <motion.p {...rise(0.1)} className="eyebrow flex items-center gap-3 text-ember">
-          <span aria-hidden className="h-px w-8 bg-ember" />
+        <motion.p {...rise(0.1)} className="eyebrow text-ember">
           Training · Nutrition · Structure
         </motion.p>
         <motion.h1

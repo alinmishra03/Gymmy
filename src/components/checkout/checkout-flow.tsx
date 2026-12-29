@@ -51,7 +51,7 @@ export function CheckoutFlow() {
         <CheckCircle2 aria-hidden className="mx-auto size-10 text-ember" />
         <h2 className="display mt-5 text-4xl text-bone sm:text-5xl">Trial preview complete</h2>
         <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-fog">
-          You selected the {plan.name} plan. This was a demonstration only: no subscription was created, no payment
+          You selected the {plan.name} plan. Checkout is not live yet, so this was a preview only: no subscription was created, no payment
           details were collected, and nothing was charged.
         </p>
         <div className="mt-8 grid gap-3 xs:grid-cols-2">
@@ -143,14 +143,14 @@ export function CheckoutFlow() {
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-fog">Due today</dt>
-            <dd className="font-semibold text-bone">Nothing (demo)</dd>
+            <dd className="font-semibold text-bone">Nothing (preview)</dd>
           </div>
         </dl>
         <Button size="lg" className="mt-6 w-full" onClick={() => setConfirmed(true)}>
           Start trial preview
         </Button>
         <DemoNotice className="mt-5">
-          Pressing the button completes a demonstration only. No subscription, charge, or email is created.
+          Pressing the button completes a preview only. No subscription, charge, or email is created.
         </DemoNotice>
         <p className="mt-5 text-xs text-smoke">
           Not you?{" "}
