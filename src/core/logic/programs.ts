@@ -21,6 +21,35 @@ export const DIFFICULTY_LEVELS: DifficultyLevel[] = [
   "Advanced",
 ];
 
+/** Categories that only name a difficulty. The difficulty filter covers them. */
+const LEVEL_BY_CATEGORY: Partial<Record<ProgramCategory, DifficultyLevel>> = {
+  "Beginner Fitness": "Beginner",
+  "Intermediate Fitness": "Intermediate",
+  "Advanced Fitness": "Advanced",
+};
+
+/** Categories offered in the program library's category filter. */
+export const WORKOUT_CATEGORIES: ProgramCategory[] = PROGRAM_CATEGORIES.filter((item) => !LEVEL_BY_CATEGORY[item]);
+
+/** Shorter filter labels; values stay the canonical category names. */
+export const CATEGORY_LABELS: Partial<Record<ProgramCategory, string>> = {
+  "Strength Training": "Strength",
+  "Mobility & Flexibility": "Mobility",
+};
+
+/** Reads filters from a link. A difficulty-named category becomes that difficulty. */
+export function readProgramFilters(
+  category?: string | null,
+  level?: string | null
+): { category: ProgramCategory | "All"; level: DifficultyLevel | "All" } {
+  const linked = PROGRAM_CATEGORIES.find((item) => item === category);
+  const linkedLevel = linked && LEVEL_BY_CATEGORY[linked];
+  return {
+    category: linked && !linkedLevel ? linked : "All",
+    level: DIFFICULTY_LEVELS.find((item) => item === level) ?? linkedLevel ?? "All",
+  };
+}
+
 export interface ProgramFilterOptions {
   category?: ProgramCategory | "All";
   level?: DifficultyLevel | "All";

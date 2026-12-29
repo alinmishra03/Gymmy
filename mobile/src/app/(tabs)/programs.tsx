@@ -1,39 +1,34 @@
 import { useLocalSearchParams } from "expo-router";
+import X from "lucide-react-native/icons/x";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { WORKOUT_PROGRAMS } from "@core/data/programs";
-import { DIFFICULTY_LEVELS, filterPrograms, PROGRAM_CATEGORIES } from "@core/logic/programs";
+import { CATEGORY_LABELS, DIFFICULTY_LEVELS, filterPrograms, readProgramFilters, WORKOUT_CATEGORIES } from "@core/logic/programs";
 import type { DifficultyLevel, ProgramCategory } from "@core/models/program";
 import { ProgramCard } from "@/components/cards";
 import { SearchField } from "@/components/forms";
 import { FinalCta, PageHero } from "@/components/marketing";
 import { Screen } from "@/components/screen";
+import { Select } from "@/components/select";
 import { AppText } from "@/components/typography";
-import { Button, CardGrid, Chips, EmptyState } from "@/components/ui";
+import { Button, CardGrid, EmptyState } from "@/components/ui";
+import { colors } from "@/theme";
 
 type Category = ProgramCategory | "All";
 type Level = DifficultyLevel | "All";
 
-const CATEGORIES: Category[] = ["All", ...PROGRAM_CATEGORIES];
+const CATEGORIES: Category[] = ["All", ...WORKOUT_CATEGORIES];
 const LEVELS: Level[] = ["All", ...DIFFICULTY_LEVELS];
-
-/** Shorter chip labels, as on the website. */
-const CATEGORY_LABELS: Partial<Record<Category, string>> = {
-  All: "All categories",
-  "Beginner Fitness": "Beginner",
-  "Intermediate Fitness": "Intermediate",
-  "Advanced Fitness": "Advanced",
-  "Mobility & Flexibility": "Mobility and Flexibility",
-};
 
 export default function ProgramsScreen() {
   const { category, level, at } = useLocalSearchParams<{ category?: string; level?: string; at?: string }>();
+  const start = readProgramFilters(category, level);
   // A new link into the library starts over with that link's filters.
   return (
     <ProgramExplorer
       key={`${at}-${category}-${level}`}
-      startCategory={CATEGORIES.find((item) => item === category) ?? "All"}
-      startLevel={LEVELS.find((item) => item === level) ?? "All"}
+      startCategory={start.category}
+      startLevel={start.level}
     />
   );
 }
@@ -63,24 +58,51 @@ function ProgramExplorer({ startCategory, startLevel }: { startCategory: Categor
         />
       }
     >
-      <SearchField label="Search programs" placeholder="Strength, home, mobility…" value={query} onChange={setQuery} />
-      <View style={styles.filter}>
-        <AppText variant="eyebrow">Difficulty</AppText>
-        <Chips scroll label="Difficulty" options={LEVELS} labels={{ All: "All levels" }} value={level} onChange={setLevel} />
-      </View>
-      <View style={styles.filter}>
-        <AppText variant="eyebrow">Category</AppText>
-        <Chips scroll label="Category" options={CATEGORIES} labels={CATEGORY_LABELS} value={category} onChange={setCategory} />
+      <View style={styles.filters}>
+        <SearchField label="Search programs" placeholder="Strength, home, mobility…" value={query} onChange={setQuery} />
+        <View style={styles.selects}>
+          <View style={styles.level}>
+            <Select
+              label="Difficulty"
+              options={LEVELS}
+              labels={{ All: "All levels" }}
+              value={level}
+              active={level !== "All"}
+              onChange={setLevel}
+            />
+          </View>
+          <View style={styles.category}>
+            <Select
+              label="Category"
+              options={CATEGORIES}
+              labels={{ ...CATEGORY_LABELS, All: "All categories" }}
+              value={category}
+              active={category !== "All"}
+              onChange={setCategory}
+            />
+          </View>
+        </View>
+        <View style={styles.summary}>
+          <AppText accessibilityLiveRegion="polite" style={styles.count}>
+            Showing {results.length} of {WORKOUT_PROGRAMS.length} programs
+          </AppText>
+          {filtered ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear filters"
+              hitSlop={8}
+              onPress={reset}
+              style={({ pressed }) => [styles.clear, pressed && { opacity: 0.6 }]}
+            >
+              <X size={16} color={colors.ember} />
+              <AppText variant="title">Clear filters</AppText>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
-      <AppText accessibilityLiveRegion="polite">
-        Showing {results.length} of {WORKOUT_PROGRAMS.length} programs
-      </AppText>
       {results.length > 0 ? (
-        <>
-          {filtered ? <Button variant="outline" label="Clear filters" onPress={reset} /> : null}
-          <CardGrid items={results} keyOf={(program) => program.id} render={(program) => <ProgramCard program={program} />} />
-        </>
+        <CardGrid items={results} keyOf={(program) => program.id} render={(program) => <ProgramCard program={program} />} />
       ) : (
         <EmptyState
           title="No programs match"
@@ -94,4 +116,12 @@ function ProgramExplorer({ startCategory, startLevel }: { startCategory: Categor
   );
 }
 
-const styles = StyleSheet.create({ filter: { gap: 10 } });
+const styles = StyleSheet.create({
+  filters: { gap: 14 },
+  selects: { flexDirection: "row", gap: 12 },
+  level: { flex: 5, minWidth: 0 },
+  category: { flex: 6, minWidth: 0 },
+  summary: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  count: { flexShrink: 1 },
+  clear: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 },
+});

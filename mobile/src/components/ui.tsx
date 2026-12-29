@@ -4,7 +4,7 @@ import Info from "lucide-react-native/icons/info";
 import Minus from "lucide-react-native/icons/minus";
 import Plus from "lucide-react-native/icons/plus";
 import type { ReactNode } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from "react-native";
+import { Image, Pressable, StyleSheet, Switch, useWindowDimensions, View } from "react-native";
 import { AppText } from "@/components/typography";
 import { contentImage } from "@/lib/images";
 import { colors, fonts } from "@/theme";
@@ -62,12 +62,10 @@ interface ChipsProps<T extends string> {
   onChange: (next: T) => void;
   /** Display text for options that should not be shown as is. */
   labels?: Partial<Record<T, string>>;
-  /** Keep chips on one swipeable line instead of wrapping. */
-  scroll?: boolean;
 }
 
 /** Single-choice chips, matching the website's filter chips. */
-export function Chips<T extends string>({ label, options, value, onChange, labels, scroll = false }: ChipsProps<T>) {
+export function Chips<T extends string>({ label, options, value, onChange, labels }: ChipsProps<T>) {
   const chips = options.map((option) => {
     const selected = option === value;
     return (
@@ -84,21 +82,6 @@ export function Chips<T extends string>({ label, options, value, onChange, label
       </Pressable>
     );
   });
-  if (scroll) {
-    return (
-      <ScrollView
-        horizontal
-        accessibilityRole="radiogroup"
-        accessibilityLabel={label}
-        keyboardShouldPersistTaps="handled"
-        showsHorizontalScrollIndicator={false}
-        style={styles.chipScroll}
-        contentContainerStyle={styles.chipScrollContent}
-      >
-        {chips}
-      </ScrollView>
-    );
-  }
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.chipRow}>
       {chips}
@@ -334,8 +317,6 @@ const styles = StyleSheet.create({
   buttonText: { flexShrink: 1, textAlign: "center" },
   outline: { borderColor: colors.smoke, backgroundColor: "transparent" },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chipScroll: { marginHorizontal: -20, flexGrow: 0 },
-  chipScrollContent: { gap: 8, paddingHorizontal: 20 },
   chip: {
     minHeight: 44,
     justifyContent: "center",

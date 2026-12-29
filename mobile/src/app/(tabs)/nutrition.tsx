@@ -8,8 +8,9 @@ import type { NutritionCategory, NutritionGuide } from "@core/models/nutrition";
 import { GuideCard } from "@/components/cards";
 import { PageHero, Section } from "@/components/marketing";
 import { Screen } from "@/components/screen";
+import { Select } from "@/components/select";
 import { AppText } from "@/components/typography";
-import { BulletList, Button, CardGrid, Chips, EmptyState, HeroImage } from "@/components/ui";
+import { BulletList, Button, CardGrid, EmptyState, HeroImage } from "@/components/ui";
 import { useGo } from "@/lib/navigation";
 import { colors } from "@/theme";
 
@@ -76,7 +77,16 @@ export default function NutritionScreen() {
         />
       }
     >
-      <Chips scroll label="Guide category" options={CATEGORIES} labels={{ All: "All guides" }} value={category} onChange={setCategory} />
+      <View style={styles.filter}>
+        <Select
+          label="Guide type"
+          options={CATEGORIES}
+          labels={{ All: "All guides" }}
+          value={category}
+          active={category !== "All"}
+          onChange={setCategory}
+        />
+      </View>
       {category === "All" ? (
         <AllGuides />
       ) : guides.length > 0 ? (
@@ -109,6 +119,7 @@ export default function NutritionScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  filter: { width: "100%", maxWidth: 360 },
   notHere: { borderTopWidth: 1, borderTopColor: colors.line },
   notHereItem: {
     flexDirection: "row",
