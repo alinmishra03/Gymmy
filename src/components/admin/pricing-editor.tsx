@@ -26,7 +26,7 @@ export function PricingEditor({ plans }: { plans: SubscriptionPlan[] }) {
     <div className="space-y-8">
       <Panel
         title="Plan prices"
-        description="Leave a field empty to keep the placeholder"
+        description="Leave a field empty to preview a plan without a price"
         action={
           <Button variant="ghost" size="sm" disabled={!dirty} onClick={() => setDraft(plans)}>
             <RotateCcw aria-hidden className="size-3.5" />

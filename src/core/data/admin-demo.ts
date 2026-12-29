@@ -1,3 +1,5 @@
+import { DEFAULT_PRICING_CONFIG } from "../config/pricing";
+import { getPlanPriceLabel } from "../logic/subscription";
 import {
   AdminPaymentRow,
   AdminPlatformSeriesPoint,
@@ -105,7 +107,7 @@ export const DEMO_ADMIN_SUBSCRIPTIONS: AdminSubscriptionRow[] = [
     billingCycle: "3 Months",
     status: "trialing",
     nextEventLabel: "Trial ends (Demo)",
-    amountPlaceholder: "Price TBD",
+    amountPlaceholder: getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "quarterly"),
   },
   {
     id: "sub-02",
@@ -114,7 +116,7 @@ export const DEMO_ADMIN_SUBSCRIPTIONS: AdminSubscriptionRow[] = [
     billingCycle: "1 Month",
     status: "active",
     nextEventLabel: "Renewal (Demo)",
-    amountPlaceholder: "Price TBD",
+    amountPlaceholder: getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "monthly"),
   },
   {
     id: "sub-03",
@@ -123,7 +125,7 @@ export const DEMO_ADMIN_SUBSCRIPTIONS: AdminSubscriptionRow[] = [
     billingCycle: "12 Months",
     status: "active",
     nextEventLabel: "Renewal (Demo)",
-    amountPlaceholder: "Price TBD",
+    amountPlaceholder: getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "annual"),
   },
   {
     id: "sub-04",
@@ -132,7 +134,7 @@ export const DEMO_ADMIN_SUBSCRIPTIONS: AdminSubscriptionRow[] = [
     billingCycle: "1 Month",
     status: "paused",
     nextEventLabel: "Paused (Demo)",
-    amountPlaceholder: "Price TBD",
+    amountPlaceholder: getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "monthly"),
   },
 ];
 
@@ -152,7 +154,7 @@ export const DEMO_ADMIN_PAYMENTS: AdminPaymentRow[] = [
     memberName: "Sample Member A",
     planName: "Quarterly (7-Day Trial)",
     dateLabel: "Demo Day 1",
-    amountLabel: "0.00 (Demo Trial)",
+    amountLabel: "₹0 (Demo Trial)",
     status: "Trial Period",
   },
   {
@@ -161,7 +163,7 @@ export const DEMO_ADMIN_PAYMENTS: AdminPaymentRow[] = [
     memberName: "Sample Member B",
     planName: "Monthly",
     dateLabel: "Demo Day 3",
-    amountLabel: "Price TBD",
+    amountLabel: getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "monthly"),
     status: "Demo Record",
   },
   {
@@ -170,7 +172,7 @@ export const DEMO_ADMIN_PAYMENTS: AdminPaymentRow[] = [
     memberName: "Sample Member C",
     planName: "Annual",
     dateLabel: "Demo Day 8",
-    amountLabel: "Price TBD",
+    amountLabel: getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "annual"),
     status: "Demo Record",
   },
   {
@@ -179,7 +181,7 @@ export const DEMO_ADMIN_PAYMENTS: AdminPaymentRow[] = [
     memberName: "Sample Member F",
     planName: "Annual",
     dateLabel: "Demo Day 9",
-    amountLabel: "Price TBD",
+    amountLabel: getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "annual"),
     status: "Scheduled",
   },
   {
@@ -188,7 +190,7 @@ export const DEMO_ADMIN_PAYMENTS: AdminPaymentRow[] = [
     memberName: "Sample Member E",
     planName: "Monthly",
     dateLabel: "Demo Day 15",
-    amountLabel: "Price TBD",
+    amountLabel: getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "monthly"),
     status: "Refunded",
   },
 ];

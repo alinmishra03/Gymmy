@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { DEFAULT_PRICING_CONFIG } from "@/core/config/pricing";
-import { formatPlanPrice } from "@/core/logic/subscription";
+import { formatPlanDuration, formatPlanPrice } from "@/core/logic/subscription";
 import { SubscriptionPlan } from "@/core/models/subscription";
 import { cn } from "@/lib/cn";
 
@@ -45,6 +45,9 @@ export function PlanCards({ plans = DEFAULT_PRICING_CONFIG, headingLevel: Headin
           <div className="mt-7 border-y hairline py-5">
             <p className="font-display text-4xl leading-none font-bold text-bone uppercase">
               {formatPlanPrice(plan)}
+              {plan.pricing.priceAmount !== null ? (
+                <span className="font-sans text-sm font-normal text-fog normal-case"> {formatPlanDuration(plan)}</span>
+              ) : null}
             </p>
             <p className="mt-2 text-xs leading-relaxed text-smoke">{plan.pricing.billingNote}</p>
           </div>

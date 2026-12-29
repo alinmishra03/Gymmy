@@ -6,7 +6,7 @@ import { Panel, Switch } from "@/components/console/primitives";
 import { SubscriptionStatusBadge } from "@/components/console/status";
 import { Button } from "@/components/ui/button";
 import { DemoNotice } from "@/components/ui/demo-notice";
-import { formatPlanPrice, getPlanById } from "@/core/logic/subscription";
+import { formatPlanPrice, formatPlanPriceWithDuration, getPlanById } from "@/core/logic/subscription";
 import { ActiveSubscriptionSummary, PlanId, SubscriptionPlan, SubscriptionStatus } from "@/core/models/subscription";
 import { cn } from "@/lib/cn";
 
@@ -39,7 +39,7 @@ export function SubscriptionManager({
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-fog">Price after trial</dt>
-            <dd className="text-bone">{formatPlanPrice(plan)}</dd>
+            <dd className="text-right text-bone">{formatPlanPriceWithDuration(plan)}</dd>
           </div>
           <div className="flex justify-between gap-4">
             <dt className="shrink-0 text-fog">Next charge</dt>

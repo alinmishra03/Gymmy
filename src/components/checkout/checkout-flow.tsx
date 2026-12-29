@@ -7,7 +7,7 @@ import { Check, CheckCircle2, CreditCard, Lock } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { DemoNotice } from "@/components/ui/demo-notice";
 import { DEFAULT_PRICING_CONFIG } from "@/core/config/pricing";
-import { formatPlanPrice, getPlanById } from "@/core/logic/subscription";
+import { formatPlanPrice, formatPlanPriceWithDuration, getPlanById } from "@/core/logic/subscription";
 import { PlanId } from "@/core/models/subscription";
 import { cn } from "@/lib/cn";
 import { useHydrated, useSession } from "@/lib/use-session";
@@ -139,7 +139,7 @@ export function CheckoutFlow() {
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-fog">Price after trial</dt>
-            <dd className="text-bone">{formatPlanPrice(plan)}</dd>
+            <dd className="text-right text-bone">{formatPlanPriceWithDuration(plan)}</dd>
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-fog">Due today</dt>

@@ -47,9 +47,9 @@ export default function PricingPage() {
           Subscription plans
         </h2>
         <PlanCards />
-        <DemoNotice title="Prices not yet published" className="mx-auto mt-10 max-w-3xl lg:mt-16">
-          Final subscription prices are still being confirmed, so each plan shows a placeholder. Checkout on this site
-          is a preview only — no payment details are collected and nothing is charged.
+        <DemoNotice title="Preview checkout" className="mx-auto mt-10 max-w-3xl lg:mt-16">
+          Prices are in Indian Rupees (INR). Checkout on this site is a preview only — no payment details are collected
+          and nothing is charged.
         </DemoNotice>
       </section>
 

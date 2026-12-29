@@ -1,3 +1,5 @@
+import { DEFAULT_PRICING_CONFIG } from "../config/pricing";
+import { getPlanPriceLabel } from "../logic/subscription";
 import {
   ActiveSubscriptionSummary,
   PaymentRecord,
@@ -33,7 +35,7 @@ export const DEMO_SUBSCRIPTION: ActiveSubscriptionSummary = {
   trialDaysRemaining: 7,
   renewalDateLabel: "Configurable — no live charge",
   autoRenew: false,
-  billingPlaceholder: "Price TBD (Phase 3)",
+  billingPlaceholder: getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "quarterly"),
 };
 
 export const DEMO_ENROLLED_PROGRAMS: EnrolledProgramProgress[] = [
@@ -117,7 +119,7 @@ export const DEMO_PAYMENT_HISTORY: PaymentRecord[] = [
     reference: "DEMO-TRIAL-0001",
     dateLabel: "Demo Start Date",
     planName: "Quarterly Plan (7-Day Trial)",
-    amountLabel: "$0.00 (Demo Trial)",
+    amountLabel: "₹0 (Demo Trial)",
     status: "Trial Period",
     methodLabel: "No payment method collected",
   },
@@ -126,8 +128,8 @@ export const DEMO_PAYMENT_HISTORY: PaymentRecord[] = [
     reference: "DEMO-SCHED-0002",
     dateLabel: "After Trial (Preview)",
     planName: "Quarterly Plan",
-    amountLabel: "Price TBD (Configurable)",
+    amountLabel: getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "quarterly"),
     status: "Scheduled",
-    methodLabel: "Pending Phase 3 Gateway",
+    methodLabel: "No gateway connected",
   },
 ];

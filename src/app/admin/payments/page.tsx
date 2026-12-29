@@ -11,7 +11,7 @@ export default function Page() {
     <div className="space-y-8">
       <ConsoleHeader title="Payment records" description="A ledger view of trial periods, scheduled charges, and refunds." />
       <PaymentsTable rows={DEMO_ADMIN_PAYMENTS} />
-      <DemoNotice>Sample records only. No payment gateway is connected, so no real transactions exist and amounts show the pricing placeholder.</DemoNotice>
+      <DemoNotice>Sample records only. No payment gateway is connected, so no real transactions exist and amounts show current plan prices.</DemoNotice>
     </div>
   );
 }

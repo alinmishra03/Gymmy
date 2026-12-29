@@ -1,3 +1,6 @@
+import { DEFAULT_PRICING_CONFIG, TRIAL_DURATION_DAYS } from "../config/pricing";
+import { getPlanPriceLabel } from "../logic/subscription";
+
 export interface FaqItem {
   id: string;
   question: string;
@@ -9,13 +12,13 @@ export const FAQS: FaqItem[] = [
     id: "faq-trial",
     question: "How does the 7-day free trial work?",
     answer:
-      "Every subscription tier is planned to include a seven-day free trial so you can explore structured workout programs, nutrition guides, and dashboard views before committing. Note that Phase 1 is the frontend preview — live trial activation and billing will launch in Phase 3.",
+      "Every subscription tier is planned to include a seven-day free trial so you can explore structured workout programs, nutrition guides, and dashboard views before committing. This site is currently a frontend preview, so live trial activation and billing are not available yet.",
   },
   {
     id: "faq-pricing",
-    question: "Why are final subscription prices not displayed yet?",
+    question: "How much does a Gymmy subscription cost?",
     answer:
-      "Final Monthly, Quarterly, and Annual pricing is intentionally kept configurable in a central pricing module while Gymmy completes backend and payment-gateway planning. No charges can occur in this frontend preview.",
+      `The Monthly plan is ${getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "monthly")}, Quarterly is ${getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "quarterly")}, and Annual is ${getPlanPriceLabel(DEFAULT_PRICING_CONFIG, "annual")}. Every plan starts with a ${TRIAL_DURATION_DAYS}-day free trial. No charges can occur in this frontend preview.`,
   },
   {
     id: "faq-levels",

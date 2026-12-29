@@ -14,7 +14,7 @@ export function PlansSection() {
           description={
             "Every plan includes a " +
             TRIAL_DURATION_DAYS +
-            "-day free trial. Final prices are still being confirmed and will appear here once set."
+            "-day free trial."
           }
         />
         <div className="mt-14 lg:mt-20">

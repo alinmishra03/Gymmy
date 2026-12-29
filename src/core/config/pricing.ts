@@ -2,8 +2,8 @@ import { SubscriptionPlan } from "../models/subscription";
 
 /**
  * Centralised, configurable pricing definition.
- * Phase 1 uses placeholders — do NOT hardcode final prices inside UI components.
- * In Phase 3 (Subscription), values will be loaded dynamically from the backend/CMS.
+ * This is the single source of truth for plan prices — do NOT hardcode them inside UI components.
+ * priceAmount is the total, in INR, for the plan's whole duration (not a per-month rate).
  */
 export const TRIAL_DURATION_DAYS = 7;
 
@@ -17,11 +17,11 @@ export const DEFAULT_PRICING_CONFIG: SubscriptionPlan[] = [
     trialDays: TRIAL_DURATION_DAYS,
     featured: false,
     pricing: {
-      currencyCode: "USD",
-      currencySymbol: "$",
-      priceAmount: null,
-      displayPlaceholder: "Price TBD",
-      billingNote: "Configurable monthly rate — set in Phase 3",
+      currencyCode: "INR",
+      currencySymbol: "₹",
+      priceAmount: 399,
+      displayPlaceholder: "Not set",
+      billingNote: "One payment covers 1 month, after your free trial",
     },
     features: [
       "Full access to all structured workout programs",
@@ -42,11 +42,11 @@ export const DEFAULT_PRICING_CONFIG: SubscriptionPlan[] = [
     trialDays: TRIAL_DURATION_DAYS,
     featured: true,
     pricing: {
-      currencyCode: "USD",
-      currencySymbol: "$",
-      priceAmount: null,
-      displayPlaceholder: "Price TBD",
-      billingNote: "Configurable 3-month rate — set in Phase 3",
+      currencyCode: "INR",
+      currencySymbol: "₹",
+      priceAmount: 999,
+      displayPlaceholder: "Not set",
+      billingNote: "One payment covers 3 months, after your free trial",
     },
     features: [
       "Everything included in Monthly access",
@@ -67,11 +67,11 @@ export const DEFAULT_PRICING_CONFIG: SubscriptionPlan[] = [
     trialDays: TRIAL_DURATION_DAYS,
     featured: false,
     pricing: {
-      currencyCode: "USD",
-      currencySymbol: "$",
-      priceAmount: null,
-      displayPlaceholder: "Price TBD",
-      billingNote: "Configurable annual rate — set in Phase 3",
+      currencyCode: "INR",
+      currencySymbol: "₹",
+      priceAmount: 3999,
+      displayPlaceholder: "Not set",
+      billingNote: "One payment covers 12 months, after your free trial",
     },
     features: [
       "Everything included in Quarterly access",

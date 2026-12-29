@@ -9,8 +9,8 @@ export type SubscriptionStatus =
 
 export interface PricingConfig {
   /**
-   * Currency code reserved for Phase 3 billing integration.
-   * Leave priceAmount as null until final pricing is approved.
+   * priceAmount is the total for the plan's whole duration.
+   * When it is null, displayPlaceholder is shown instead.
    */
   currencyCode: string;
   currencySymbol: string;
