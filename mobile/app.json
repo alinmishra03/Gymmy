@@ -13,9 +13,11 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#08080a",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.gymmy.app"
     },
     "android": {
+      "package": "com.gymmy.app",
       "adaptiveIcon": {
         "backgroundColor": "#08080a",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -39,6 +41,12 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "da61eee6-6bb7-4c66-9f75-d2610a4c44da"
+      }
+    },
+    "owner": "alinmi"
   }
 }

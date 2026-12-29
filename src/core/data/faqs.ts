@@ -42,6 +42,6 @@ export const FAQS: FaqItem[] = [
     id: "faq-mobile",
     question: "Will Gymmy also have a mobile app?",
     answer:
-      "Yes — that is part of the roadmap. The website's data models, business logic, configuration, and service interfaces are deliberately separated from the UI so a future React Native or Expo mobile app can reuse the same backend architecture.",
+      "Yes. The Gymmy app for Android and iOS is in preview and uses sample data for now. It is not available in the app stores yet.",
   },
 ];
