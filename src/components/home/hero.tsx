@@ -15,7 +15,7 @@ const rise = (delay: number) => ({
 
 export function Hero({ facts }: { facts: { value: string; label: string }[] }) {
   return (
-    <section className="relative isolate flex min-h-[640px] flex-col justify-end overflow-hidden sm:min-h-[720px] lg:h-svh lg:max-h-[980px] lg:min-h-[760px]">
+    <section className="relative isolate flex min-h-[640px] flex-col justify-end overflow-hidden sm:min-h-[720px] lg:min-h-[clamp(760px,100svh,980px)]">
       <motion.div
         aria-hidden={false}
         className="absolute inset-0 -z-20"
