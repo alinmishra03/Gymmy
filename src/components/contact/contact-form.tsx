@@ -3,42 +3,77 @@
 import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DemoNotice } from "@/components/ui/demo-notice";
 import { Field, Input, inputClass } from "@/components/ui/field";
 import { SITE_CONFIG } from "@/core/config/site";
 import { validateEmail } from "@/core/logic/auth";
 import { cn } from "@/lib/cn";
+import { memberApi } from "@/lib/member-api";
+import { getApiErrorMessage } from "@/lib/web-api";
 
-const TOPICS = ["General question", "Workout programs", "Nutrition guides", "Subscription and trial", "Something else"];
+const TOPIC_OPTIONS: Array<{ label: string; type: "general" | "program" | "membership" | "support" }> = [
+  { label: "General question", type: "general" },
+  { label: "Workout programs", type: "program" },
+  { label: "Nutrition guides", type: "general" },
+  { label: "Subscription and trial", type: "membership" },
+  { label: "Account or technical support", type: "support" },
+];
 
 export function ContactForm() {
-  const [values, setValues] = useState({ name: "", email: "", topic: TOPICS[0], message: "" });
+  const [values, setValues] = useState({
+    name: "",
+    email: "",
+    topic: TOPIC_OPTIONS[0].label,
+    subject: "",
+    message: "",
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [done, setDone] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [reference, setReference] = useState<string | null>(null);
 
   const set = (key: keyof typeof values) => (
     event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => setValues((current) => ({ ...current, [key]: event.target.value }));
 
-  const onSubmit = (event: React.FormEvent) => {
+  const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    setFormError(null);
     const next: Record<string, string> = {};
     if (values.name.trim().length < 2) next.name = "Please enter your name.";
     const emailError = validateEmail(values.email);
     if (emailError) next.email = emailError;
-    if (values.message.trim().length < 10) next.message = "Please write at least a short message.";
+    if (values.message.trim().length < 10) next.message = "Please write at least 10 characters.";
     setErrors(next);
-    if (Object.keys(next).length === 0) setDone(true);
+    if (Object.keys(next).length > 0) return;
+
+    const selected = TOPIC_OPTIONS.find((item) => item.label === values.topic) ?? TOPIC_OPTIONS[0];
+    const subject = values.subject.trim() || values.topic;
+
+    setPending(true);
+    try {
+      const res = await memberApi.submitContactEnquiry({
+        type: selected.type,
+        name: values.name.trim(),
+        email: values.email.trim(),
+        subject,
+        message: values.message.trim(),
+      });
+      setReference(res.enquiry?.reference ?? "Submitted");
+    } catch (err) {
+      setFormError(getApiErrorMessage(err, "Unable to send your message right now."));
+    } finally {
+      setPending(false);
+    }
   };
 
-  if (done) {
+  if (reference) {
     return (
       <div className="border hairline bg-coal p-6 sm:p-10" role="status">
         <CheckCircle2 aria-hidden className="size-8 text-ember" />
-        <h2 className="display mt-5 text-4xl text-bone">Form checked — not sent</h2>
+        <h2 className="display mt-5 text-4xl text-bone">Enquiry received</h2>
         <p className="mt-3 max-w-md text-sm leading-relaxed text-fog">
-          Your message passed validation, but this preview is not connected to an email service, so nothing was
-          delivered. Until messaging is live, please write to{" "}
+          Your message has been logged with our team (reference{" "}
+          <span className="font-mono text-bone">{reference}</span>). For urgent follow-ups you can also reach{" "}
           <a href={"mailto:" + SITE_CONFIG.supportEmail} className="text-bone underline decoration-ember underline-offset-4">
             {SITE_CONFIG.supportEmail}
           </a>
@@ -48,11 +83,11 @@ export function ContactForm() {
           variant="outline"
           className="mt-7"
           onClick={() => {
-            setDone(false);
-            setValues({ name: "", email: "", topic: TOPICS[0], message: "" });
+            setReference(null);
+            setValues({ name: "", email: "", topic: TOPIC_OPTIONS[0].label, subject: "", message: "" });
           }}
         >
-          Write another message
+          Send another message
         </Button>
       </div>
     );
@@ -60,6 +95,11 @@ export function ContactForm() {
 
   return (
     <form noValidate onSubmit={onSubmit} className="border hairline bg-coal p-6 sm:p-10">
+      {formError ? (
+        <p role="alert" className="mb-5 border border-red-400/40 bg-red-950/30 px-4 py-3 text-sm text-red-200">
+          {formError}
+        </p>
+      ) : null}
       <div className="grid gap-5 sm:grid-cols-2">
         <Field id="contact-name" label="Name" error={errors.name}>
           <Input id="contact-name" name="name" autoComplete="name" value={values.name} onChange={set("name")} invalid={Boolean(errors.name)} />
@@ -67,12 +107,15 @@ export function ContactForm() {
         <Field id="contact-email" label="Email" error={errors.email}>
           <Input id="contact-email" name="email" type="email" autoComplete="email" value={values.email} onChange={set("email")} invalid={Boolean(errors.email)} />
         </Field>
-        <Field id="contact-topic" label="Topic" className="sm:col-span-2">
+        <Field id="contact-topic" label="Topic">
           <select id="contact-topic" name="topic" value={values.topic} onChange={set("topic")} className={inputClass}>
-            {TOPICS.map((topic) => (
-              <option key={topic}>{topic}</option>
+            {TOPIC_OPTIONS.map((topic) => (
+              <option key={topic.label}>{topic.label}</option>
             ))}
           </select>
+        </Field>
+        <Field id="contact-subject" label="Subject (optional)">
+          <Input id="contact-subject" name="subject" value={values.subject} onChange={set("subject")} placeholder="Short summary" />
         </Field>
         <Field id="contact-message" label="Message" error={errors.message} className="sm:col-span-2">
           <textarea
@@ -87,11 +130,8 @@ export function ContactForm() {
           />
         </Field>
       </div>
-      <DemoNotice className="mt-6">
-        This form validates your input but does not send anything yet. Messaging is connected in a later phase.
-      </DemoNotice>
-      <Button type="submit" size="lg" className="mt-6 w-full sm:w-auto">
-        Check message
+      <Button type="submit" size="lg" className="mt-6 w-full sm:w-auto" disabled={pending}>
+        {pending ? "Sending…" : "Send message"}
       </Button>
     </form>
   );

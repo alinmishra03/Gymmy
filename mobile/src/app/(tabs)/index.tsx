@@ -37,9 +37,8 @@ import { APP_FAQS } from "@/components/marketing";
 import { Screen } from "@/components/screen";
 import { AppText } from "@/components/typography";
 import { contentImage } from "@/lib/images";
-import { describeMember } from "@/lib/member";
 import { programsHref, useGo } from "@/lib/navigation";
-import { useDemoStore } from "@/state/demo-store";
+import { useAuth } from "@/state/auth-store";
 import { colors, fonts } from "@/theme";
 
 const FEATURED_SLUGS = [
@@ -61,8 +60,9 @@ const VALUE_ICONS = {
 
 function Welcome() {
   const go = useGo();
-  const { member, signedIn } = useDemoStore();
-  const { firstName, initials } = describeMember(member);
+  const { user, signedIn, restrictedSession } = useAuth();
+  const firstName = user?.fullName?.split(/\s+/)[0] || "Member";
+  const initials = user?.avatarInitials || "G";
   return (
     <HomeCard style={styles.welcome}>
       <View style={styles.welcomeTop}>
@@ -76,7 +76,11 @@ function Welcome() {
             {signedIn ? `Welcome back, ${firstName}` : "Welcome to Gymmy"}
           </AppText>
           <AppText>
-            {signedIn ? "Preview session with sample programs and progress." : "Preview sign-in. No real account is created."}
+            {signedIn
+              ? restrictedSession
+                ? "Signed in. Verify your email to unlock trials and program enrollments."
+                : "Your active training plan and recent workouts are synced."
+              : "Log in or create a member account to track workouts and save your programs."}
           </AppText>
         </View>
       </View>

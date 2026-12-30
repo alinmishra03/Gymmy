@@ -1,16 +1,19 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { authService } from "@/core/services";
-import { SERVER_SESSION_SNAPSHOT } from "@/core/services/demo-auth-service";
+import { useEffect, useSyncExternalStore } from "react";
 import { AuthSession } from "@/core/models/user";
+import { authService } from "@/core/services";
+import { WEB_SERVER_SESSION_SNAPSHOT } from "@/core/services/web-auth-service";
 
 const subscribe = (listener: () => void) => authService.subscribe(listener);
 const getSnapshot = () => authService.getSession();
-const getServerSnapshot = () => SERVER_SESSION_SNAPSHOT;
+const getServerSnapshot = () => WEB_SERVER_SESSION_SNAPSHOT;
 
-/** Current (frontend demo) session, kept in sync across tabs. */
+/** Current authenticated member session synchronized via the website BFF proxy. */
 export function useSession(): AuthSession {
+  useEffect(() => {
+    void authService.hydrateSession?.();
+  }, []);
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 

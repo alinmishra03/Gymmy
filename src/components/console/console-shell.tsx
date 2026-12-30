@@ -4,36 +4,23 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, LogOut, Menu, X } from "lucide-react";
+import { ArrowLeft, LogOut, Menu, ShieldAlert, X } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
-import { DEMO_USER } from "@/core/data/dashboard-demo";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { authService } from "@/core/services";
+import { getAdminPortalUrl } from "@/lib/backend-config";
 import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/use-session";
-import { ADMIN_NAV, MEMBER_NAV } from "./nav";
+import { getApiErrorMessage } from "@/lib/web-api";
+import { MEMBER_NAV } from "./nav";
 
 type Variant = "member" | "admin";
 
-const COPY: Record<Variant, { label: string; banner: string; root: string }> = {
-  member: {
-    label: "Member dashboard",
-    banner: "Sample data — this dashboard is a frontend preview. Nothing shown here is saved or billed.",
-    root: "/dashboard",
-  },
-  admin: {
-    label: "Admin console",
-    banner: "Sample data — this console is an interface preview with no real administrative access or database.",
-    root: "/admin",
-  },
-};
-
-function NavList({ variant, pathname, onNavigate }: { variant: Variant; pathname: string; onNavigate?: () => void }) {
-  const items = variant === "member" ? MEMBER_NAV : ADMIN_NAV;
-  const root = COPY[variant].root;
+function NavList({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
   return (
     <ul className="space-y-1">
-      {items.map((item) => {
-        const active = item.href === root ? pathname === root : pathname.startsWith(item.href);
+      {MEMBER_NAV.map((item) => {
+        const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
         const Icon = item.icon;
         return (
           <li key={item.href}>
@@ -57,46 +44,56 @@ function NavList({ variant, pathname, onNavigate }: { variant: Variant; pathname
   );
 }
 
-function SidebarBody({ variant, pathname, onNavigate }: { variant: Variant; pathname: string; onNavigate?: () => void }) {
+function SidebarBody({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
   const session = useSession();
   const router = useRouter();
-  const user =
-    variant === "admin"
-      ? { fullName: "Sample Administrator", email: "admin.sample@gymmy.example", avatarInitials: "SA" }
-      : session.user ?? DEMO_USER;
+  const user = session.user;
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
   const signOut = async () => {
-    await authService.signOut();
-    onNavigate?.();
-    router.push("/");
+    setSignOutError(null);
+    try {
+      await authService.signOut();
+      onNavigate?.();
+      router.push("/login");
+    } catch (err) {
+      setSignOutError(getApiErrorMessage(err, "Unable to log out right now. Please try again."));
+    }
   };
 
   return (
     <div className="flex h-full flex-col">
-      <p className="eyebrow px-3 text-smoke">{COPY[variant].label}</p>
-      <nav aria-label={COPY[variant].label} className="mt-4 flex-1 overflow-y-auto">
-        <NavList variant={variant} pathname={pathname} onNavigate={onNavigate} />
+      <p className="eyebrow px-3 text-smoke">Member dashboard</p>
+      <nav aria-label="Member dashboard" className="mt-4 flex-1 overflow-y-auto">
+        <NavList pathname={pathname} onNavigate={onNavigate} />
       </nav>
       <div className="mt-6 border-t hairline pt-5">
-        <div className="flex items-center gap-3 px-1">
-          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center bg-ember font-display text-lg font-bold text-ink">
-            {user.avatarInitials}
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-medium text-bone">{user.fullName}</span>
-            <span className="block truncate text-xs text-smoke">{user.email}</span>
-          </span>
-        </div>
+        {user ? (
+          <div className="flex items-center gap-3 px-1">
+            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center bg-ember font-display text-lg font-bold text-ink">
+              {user.avatarInitials}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium text-bone">{user.fullName}</span>
+              <span className="block truncate text-xs text-smoke">{user.email}</span>
+            </span>
+          </div>
+        ) : null}
         <div className="mt-4 grid gap-1">
           <Link href="/" onClick={onNavigate} className="flex h-10 items-center gap-3 rounded-[3px] px-3 text-sm text-fog hover:bg-graphite/60 hover:text-bone">
             <ArrowLeft aria-hidden className="size-4 text-smoke" />
             Back to website
           </Link>
-          {variant === "member" && session.isAuthenticated ? (
+          {session.isAuthenticated ? (
             <button type="button" onClick={signOut} className="flex h-10 items-center gap-3 rounded-[3px] px-3 text-left text-sm text-fog hover:bg-graphite/60 hover:text-bone">
               <LogOut aria-hidden className="size-4 text-smoke" />
-              Sign out of preview
+              Log out
             </button>
+          ) : null}
+          {signOutError ? (
+            <p role="alert" className="px-3 pt-1 text-xs text-red-200">
+              {signOutError}
+            </p>
           ) : null}
         </div>
       </div>
@@ -105,8 +102,17 @@ function SidebarBody({ variant, pathname, onNavigate }: { variant: Variant; path
 }
 
 export function ConsoleShell({ variant, children }: { variant: Variant; children: React.ReactNode }) {
+  void variant;
   const pathname = usePathname();
+  const router = useRouter();
+  const session = useSession();
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!session.loading && !session.isAuthenticated) {
+      router.replace(`/login?next=${encodeURIComponent(pathname || "/dashboard")}`);
+    }
+  }, [session.loading, session.isAuthenticated, pathname, router]);
 
   useEffect(() => {
     if (!open) return;
@@ -128,6 +134,39 @@ export function ConsoleShell({ variant, children }: { variant: Variant; children
     };
   }, [open]);
 
+  if (session.loading || !session.isAuthenticated) {
+    return (
+      <div className="flex min-h-screen flex-1 items-center justify-center bg-ink px-5">
+        <div className="w-full max-w-md border hairline bg-coal p-6 text-center">
+          <p className="eyebrow text-ember">Gymmy Member</p>
+          <p className="mt-3 text-sm text-fog">
+            {session.loading ? "Checking your session…" : "Redirecting to login…"}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (session.user && session.user.role !== "member") {
+    return (
+      <div className="flex min-h-screen flex-1 items-center justify-center bg-ink px-5">
+        <div className="w-full max-w-md border hairline bg-coal p-6 text-center sm:p-8">
+          <ShieldAlert aria-hidden className="mx-auto size-8 text-ember" />
+          <h1 className="display mt-4 text-3xl text-bone">Administrator account</h1>
+          <p className="mt-2 text-sm text-fog">
+            Signed in as <span className="text-bone">{session.user.email}</span>. Administration tools are hosted on the Gymmy Admin Console.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <ButtonLink href={getAdminPortalUrl()}>Open Admin Console</ButtonLink>
+            <Button variant="outline" onClick={() => void authService.signOut()}>
+              Log out
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-1 bg-ink">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r hairline bg-coal px-4 pt-5 pb-5 lg:flex">
@@ -135,7 +174,7 @@ export function ConsoleShell({ variant, children }: { variant: Variant; children
           <Logo />
         </div>
         <div className="mt-8 min-h-0 flex-1">
-          <SidebarBody variant={variant} pathname={pathname} />
+          <SidebarBody pathname={pathname} />
         </div>
       </aside>
 
@@ -153,11 +192,6 @@ export function ConsoleShell({ variant, children }: { variant: Variant; children
             <Menu aria-hidden className="size-6" />
           </button>
         </header>
-
-        <p role="note" className="border-b border-ember/25 bg-ember/[0.07] px-5 py-2.5 text-xs leading-relaxed text-fog sm:px-8 lg:px-10">
-          <span className="mr-2 font-mono font-medium tracking-[0.14em] text-ember uppercase">Preview</span>
-          {COPY[variant].banner}
-        </p>
 
         <main id="main" className="w-full max-w-[84rem] flex-1 px-5 py-8 sm:px-8 sm:py-10 lg:px-10">
           {children}
@@ -183,7 +217,7 @@ export function ConsoleShell({ variant, children }: { variant: Variant; children
               key="drawer"
               role="dialog"
               aria-modal="true"
-              aria-label={COPY[variant].label}
+              aria-label="Member dashboard"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
@@ -197,7 +231,7 @@ export function ConsoleShell({ variant, children }: { variant: Variant; children
                 </button>
               </div>
               <div className="mt-6 min-h-0 flex-1">
-                <SidebarBody variant={variant} pathname={pathname} onNavigate={() => setOpen(false)} />
+                <SidebarBody pathname={pathname} onNavigate={() => setOpen(false)} />
               </div>
             </motion.div>
           </div>

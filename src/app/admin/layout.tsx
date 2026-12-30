@@ -1,16 +1,6 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { ConsoleShell } from "@/components/console/console-shell";
+import { redirect } from "next/navigation";
+import { getAdminPortalUrl } from "@/lib/backend-config";
 
-export const metadata: Metadata = {
-  title: { default: "Admin", template: "%s · Admin | Gymmy" },
-  robots: { index: false, follow: false },
-};
-
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return (
-    <Suspense fallback={<div className="min-h-screen flex-1 bg-ink" />}>
-      <ConsoleShell variant="admin">{children}</ConsoleShell>
-    </Suspense>
-  );
+export default function AdminRedirectLayout() {
+  redirect(getAdminPortalUrl());
 }

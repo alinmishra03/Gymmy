@@ -1,102 +1,102 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { DEMO_USER } from "@core/data/dashboard-demo";
-import { validateEmail } from "@core/logic/auth";
+import type { UserProfile } from "@core/models/user";
 import { ConsoleScreen } from "@/components/console";
 import { Panel } from "@/components/dashboard";
 import { EmailField, Field, TextField } from "@/components/forms";
 import { AppText } from "@/components/typography";
 import { Button, Chips, Stepper } from "@/components/ui";
-import { describeMember } from "@/lib/member";
+import { getMobileErrorMessage, mobileApi } from "@/lib/mobile-api";
 import { ENVIRONMENTS, FITNESS_LEVELS, GOAL_RANGE } from "@/lib/workouts";
-import { useDemoStore } from "@/state/demo-store";
+import { useAuth } from "@/state/auth-store";
 import { colors } from "@/theme";
 
 export default function ProfileSettingsScreen() {
-  const { member, settings, updateMember, updateSettings } = useDemoStore();
-  const [form, setForm] = useState(() => {
-    const { fullName, email } = describeMember(member);
-    const { fitnessLevel, environment, weeklyGoal } = settings;
-    return { fullName, email, fitnessLevel, environment, weeklyGoal };
-  });
-  const [errors, setErrors] = useState<{ fullName?: string; email?: string }>({});
+  const { user, refreshUser } = useAuth();
+  const [name, setName] = useState(user?.fullName ?? "");
+  const [fitnessLevel, setFitnessLevel] = useState<UserProfile["fitnessLevel"]>(user?.fitnessLevel ?? "Beginner");
+  const [environment, setEnvironment] = useState<UserProfile["preferredEnvironment"]>(
+    user?.preferredEnvironment ?? "Hybrid"
+  );
+  const [weeklyGoal, setWeeklyGoal] = useState(user?.weeklyGoalSessions ?? 3);
+  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const update = (changes: Partial<typeof form>) => {
+  const save = async () => {
     setSaved(false);
-    setForm((current) => ({ ...current, ...changes }));
-  };
-
-  const save = () => {
-    const fullName = form.fullName.trim();
-    const next = {
-      fullName: fullName.length < 2 ? "Please enter your full name." : undefined,
-      email: validateEmail(form.email) ?? undefined,
-    };
-    setErrors(next);
-    if (next.fullName || next.email) return setSaved(false);
-    updateMember({ fullName, email: form.email.trim() });
-    updateSettings({ fitnessLevel: form.fitnessLevel, environment: form.environment, weeklyGoal: form.weeklyGoal });
-    setSaved(true);
+    setError(null);
+    if (name.trim().length < 2) {
+      setError("Please enter your full name (at least 2 characters).");
+      return;
+    }
+    setSaving(true);
+    try {
+      await mobileApi.updateProfile({
+        name: name.trim(),
+        fitnessLevel,
+        preferredEnvironment: environment,
+        weeklyGoalSessions: weeklyGoal,
+      });
+      await refreshUser();
+      setSaved(true);
+    } catch (err) {
+      setError(getMobileErrorMessage(err, "Unable to save profile settings."));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <ConsoleScreen
-      area="member"
       current="/dashboard/settings"
       title="Profile settings"
-      description="Your details and training preferences."
+      description="Update your name and training preferences on your Gymmy account."
     >
       <Panel title="Personal details">
         <View style={styles.body}>
-          <TextField
-            label="Full name"
-            autoComplete="name"
-            value={form.fullName}
-            onChangeText={(fullName) => update({ fullName })}
-            error={errors.fullName}
-          />
-          <EmailField label="Email" value={form.email} onChangeText={(email) => update({ email })} error={errors.email} />
-          <AppText variant="caption">Member since: {DEMO_USER.memberSinceLabel}</AppText>
+          <TextField label="Full name" autoComplete="name" value={name} onChangeText={setName} />
+          <EmailField label="Email" editable={false} value={user?.email ?? ""} onChangeText={() => {}} />
+          <AppText variant="caption">
+            Member since: {user?.memberSinceLabel ?? "—"} · Verification:{" "}
+            {user?.emailVerified ? "Verified" : "Pending"}
+          </AppText>
         </View>
       </Panel>
       <Panel title="Training preferences">
         <View style={styles.body}>
           <Field label="Fitness level">
-            <Chips
-              label="Fitness level"
-              options={FITNESS_LEVELS}
-              value={form.fitnessLevel}
-              onChange={(fitnessLevel) => update({ fitnessLevel })}
-            />
+            <Chips label="Fitness level" options={FITNESS_LEVELS} value={fitnessLevel} onChange={setFitnessLevel} />
           </Field>
           <Field label="Where you train">
-            <Chips
-              label="Where you train"
-              options={ENVIRONMENTS}
-              value={form.environment}
-              onChange={(environment) => update({ environment })}
-            />
+            <Chips label="Where you train" options={ENVIRONMENTS} value={environment} onChange={setEnvironment} />
           </Field>
           <Field label="Weekly session goal" hint="Between 1 and 7 sessions per week.">
             <Stepper
               label="weekly goal"
-              value={form.weeklyGoal}
-              display={`${form.weeklyGoal} / week`}
-              onChange={(weeklyGoal) => update({ weeklyGoal })}
+              value={weeklyGoal}
+              display={`${weeklyGoal} / week`}
+              onChange={setWeeklyGoal}
               {...GOAL_RANGE}
             />
           </Field>
         </View>
       </Panel>
-      <Button label="Save changes" onPress={save} />
+      {error ? (
+        <AppText accessibilityRole="alert" style={{ color: colors.danger }}>
+          {error}
+        </AppText>
+      ) : null}
+      <Button label={saving ? "Saving…" : "Save changes"} disabled={saving} onPress={() => void save()} />
       {saved ? (
         <AppText accessibilityLiveRegion="polite" style={{ color: colors.positive }}>
-          Saved on this phone only. Accounts are not live yet, so no online account was changed.
+          Saved to your Gymmy account.
         </AppText>
       ) : null}
     </ConsoleScreen>
   );
 }
 
-const styles = StyleSheet.create({ body: { gap: 20, padding: 16 } });
+const styles = StyleSheet.create({
+  body: { gap: 16, padding: 16 },
+});

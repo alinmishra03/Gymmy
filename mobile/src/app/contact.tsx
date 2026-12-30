@@ -8,13 +8,21 @@ import { EmailField, Field, TextField } from "@/components/forms";
 import { PageHero } from "@/components/marketing";
 import { Screen } from "@/components/screen";
 import { AppText } from "@/components/typography";
-import { Button, Chips, LinkRow, Notice } from "@/components/ui";
+import { Button, Chips, LinkRow } from "@/components/ui";
 import { openSupportEmail } from "@/lib/email";
+import { getMobileErrorMessage, mobileApi } from "@/lib/mobile-api";
 import { useGo } from "@/lib/navigation";
 import { colors } from "@/theme";
 
-const TOPICS = ["General question", "Workout programs", "Nutrition guides", "Subscription and trial", "Something else"];
-const EMPTY = { name: "", email: "", topic: TOPICS[0], message: "" };
+const TOPIC_MAP: Record<string, "general" | "program" | "membership" | "support"> = {
+  "General question": "general",
+  "Workout programs": "program",
+  "Nutrition guides": "general",
+  "Subscription and trial": "membership",
+  "Account support": "support",
+};
+const TOPICS = Object.keys(TOPIC_MAP);
+const EMPTY = { name: "", email: "", topic: TOPICS[0], subject: "", message: "" };
 
 const QUICK_LINKS = [
   { label: "Frequently asked questions", href: "/pricing#faq" },
@@ -25,36 +33,56 @@ const QUICK_LINKS = [
 function ContactForm() {
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<keyof typeof EMPTY, string>>>({});
-  const [done, setDone] = useState(false);
-  const set = (key: keyof typeof EMPTY) => (value: string) => setValues((current) => ({ ...current, [key]: value }));
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [reference, setReference] = useState<string | null>(null);
 
-  const submit = () => {
+  const set = (key: keyof typeof EMPTY) => (value: string) =>
+    setValues((current) => ({ ...current, [key]: value }));
+
+  const submit = async () => {
+    setFormError(null);
     const next: typeof errors = {};
     if (values.name.trim().length < 2) next.name = "Please enter your name.";
     const emailError = validateEmail(values.email);
     if (emailError) next.email = emailError;
-    if (values.message.trim().length < 10) next.message = "Please write at least a short message.";
+    if (values.message.trim().length < 10) next.message = "Please write at least 10 characters.";
     setErrors(next);
-    setDone(Object.keys(next).length === 0);
+    if (Object.keys(next).length > 0) return;
+
+    setPending(true);
+    try {
+      const res = await mobileApi.submitContactEnquiry({
+        type: TOPIC_MAP[values.topic] ?? "general",
+        name: values.name.trim(),
+        email: values.email.trim(),
+        subject: values.subject.trim() || values.topic,
+        message: values.message.trim(),
+      });
+      setReference(res.enquiry.reference);
+    } catch (err) {
+      setFormError(getMobileErrorMessage(err, "Unable to submit your message right now."));
+    } finally {
+      setPending(false);
+    }
   };
 
-  if (done) {
+  if (reference) {
     return (
       <View accessibilityLiveRegion="polite" style={styles.card}>
         <CircleCheck size={32} color={colors.ember} />
         <AppText variant="display" style={styles.doneTitle}>
-          Form checked, not sent
+          Enquiry sent
         </AppText>
         <AppText>
-          Your message passed validation, but this preview is not connected to an email service, so nothing was delivered.
-          Until messaging is live, please write to {SITE_CONFIG.supportEmail}.
+          Your message has been logged (reference {reference}). For urgent matters you can also email {SITE_CONFIG.supportEmail}.
         </AppText>
         <Button
           variant="outline"
           label="Write another message"
           onPress={() => {
             setValues(EMPTY);
-            setDone(false);
+            setReference(null);
           }}
         />
       </View>
@@ -63,14 +91,19 @@ function ContactForm() {
 
   return (
     <View style={styles.card}>
+      {formError ? (
+        <AppText accessibilityRole="alert" style={{ color: colors.danger }}>
+          {formError}
+        </AppText>
+      ) : null}
       <TextField label="Name" autoComplete="name" value={values.name} onChangeText={set("name")} error={errors.name} />
       <EmailField label="Email" value={values.email} onChangeText={set("email")} error={errors.email} />
       <Field label="Topic">
         <Chips label="Topic" options={TOPICS} value={values.topic} onChange={set("topic")} />
       </Field>
+      <TextField label="Subject (optional)" value={values.subject} onChangeText={set("subject")} />
       <TextField label="Message" multiline value={values.message} onChangeText={set("message")} error={errors.message} />
-      <Notice>This form validates your input but does not send anything yet. Messaging is connected in a later phase.</Notice>
-      <Button label="Check message" onPress={submit} />
+      <Button label={pending ? "Sending…" : "Send message"} disabled={pending} onPress={() => void submit()} />
     </View>
   );
 }
@@ -84,7 +117,7 @@ export default function ContactScreen() {
         <PageHero
           eyebrow="Contact"
           title="Talk to us."
-          description="Questions about a program, the nutrition guides, or your subscription? Start here."
+          description="Questions about a program, the nutrition guides, or your membership? Start here."
         />
       }
     >
@@ -92,9 +125,6 @@ export default function ContactScreen() {
       <Panel title="Email">
         <View style={styles.panelBody}>
           <LinkRow label={SITE_CONFIG.supportEmail} onPress={openSupportEmail} />
-          <AppText variant="caption" style={styles.emailNote}>
-            Placeholder address for this preview. A monitored inbox will be published at launch.
-          </AppText>
         </View>
       </Panel>
       <Panel title="Quick answers">
@@ -112,5 +142,4 @@ const styles = StyleSheet.create({
   card: { gap: 20, padding: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.coal },
   doneTitle: { fontSize: 34, lineHeight: 36 },
   panelBody: { paddingHorizontal: 16 },
-  emailNote: { paddingVertical: 14 },
 });

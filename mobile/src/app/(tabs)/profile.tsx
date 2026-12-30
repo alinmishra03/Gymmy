@@ -1,16 +1,20 @@
-import type { ReactNode } from "react";
-import { Alert, StyleSheet, View } from "react-native";
-import { DEFAULT_PRICING_CONFIG } from "@core/config/pricing";
-import { DEMO_SUBSCRIPTION } from "@core/data/dashboard-demo";
-import { getPlanById, getPlanPriceLabel } from "@core/logic/subscription";
+import { type ReactNode, useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import {
+  formatInrFromPaise,
+  formatShortDate,
+  mapBackendSubscriptionStatus,
+  type MembershipStateDto,
+} from "@core/models/member-api";
 import { Panel } from "@/components/dashboard";
+import { SubscriptionStatusBadge } from "@/components/console";
 import { Screen } from "@/components/screen";
 import { AppText } from "@/components/typography";
-import { Badge, BulletList, Button, Chips, EmptyState, LinkRow, Stepper, Toggle } from "@/components/ui";
-import { describeMember } from "@/lib/member";
+import { Button, Chips, EmptyState, LinkRow, Stepper } from "@/components/ui";
+import { getMobileErrorMessage, mobileApi } from "@/lib/mobile-api";
 import { MEMBER_NAV, useGo } from "@/lib/navigation";
 import { ENVIRONMENTS, FITNESS_LEVELS, GOAL_RANGE } from "@/lib/workouts";
-import { useDemoStore } from "@/state/demo-store";
+import { useAuth } from "@/state/auth-store";
 import { colors, fonts } from "@/theme";
 
 function Setting({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
@@ -25,43 +29,75 @@ function Setting({ label, hint, children }: { label: string; hint?: string; chil
 
 export default function ProfileScreen() {
   const go = useGo();
-  const { settings, updateSettings, member, signedIn, signOut, reset } = useDemoStore();
-  const profile = describeMember(member);
-  const plan = getPlanById(DEFAULT_PRICING_CONFIG, DEMO_SUBSCRIPTION.planId);
-  const planRows = [
-    ["Trial remaining", `${DEMO_SUBSCRIPTION.trialDaysRemaining ?? 0} days`],
-    ["Price after trial", getPlanPriceLabel(DEFAULT_PRICING_CONFIG, DEMO_SUBSCRIPTION.planId)],
-    ["Auto-renew", DEMO_SUBSCRIPTION.autoRenew ? "On" : "Off"],
-  ];
+  const { user, signedIn, restrictedSession, refreshUser, signOut } = useAuth();
+  const [membership, setMembership] = useState<MembershipStateDto | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const confirmReset = () =>
-    Alert.alert("Reset saved data?", "Your logged workouts, settings and preview sign-in on this phone will be deleted.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Reset", style: "destructive", onPress: reset },
-    ]);
+  useEffect(() => {
+    if (!signedIn) return;
+    let active = true;
+    mobileApi
+      .getMembership()
+      .then((data) => {
+        if (active) setMembership(data);
+      })
+      .catch(() => {
+        // Membership status fails gracefully if unavailable.
+      });
+    return () => {
+      active = false;
+    };
+  }, [signedIn]);
+
+  const updatePref = async (patch: {
+    fitnessLevel?: "Beginner" | "Intermediate" | "Advanced";
+    preferredEnvironment?: "Gym" | "Home" | "Hybrid";
+    weeklyGoalSessions?: number;
+  }) => {
+    if (!signedIn) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await mobileApi.updateProfile(patch);
+      await refreshUser();
+    } catch (err) {
+      setError(getMobileErrorMessage(err, "Unable to save preference."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const initials = user?.avatarInitials ?? "G";
+  const subscription = signedIn ? (membership?.subscription ?? null) : null;
+  const subStatus = mapBackendSubscriptionStatus(subscription?.status);
 
   return (
     <Screen>
       <View style={styles.identity}>
         <View accessible={false} style={styles.avatar}>
           <AppText maxFontSizeMultiplier={1} style={styles.initials}>
-            {profile.initials}
+            {initials}
           </AppText>
         </View>
         <View style={styles.name}>
           <AppText variant="display" style={styles.fullName}>
-            {profile.fullName}
+            {user?.fullName ?? "Guest"}
           </AppText>
-          <AppText>{profile.email}</AppText>
+          <AppText>{user?.email ?? "Sign in to sync your training"}</AppText>
         </View>
       </View>
+
       <AppText variant="caption">
         {signedIn
-          ? "Preview session. Your name and email stay on this phone and no real account exists."
-          : "You are viewing a sample member. Log in to try the preview with your own name."}
+          ? restrictedSession
+            ? "Account active (email verification pending)."
+            : `Signed in · Member since ${user?.memberSinceLabel ?? "—"}`
+          : "You are browsing as a guest. Log in or create an account to save workouts and enrollments."}
       </AppText>
+
       {signedIn ? (
-        <Button variant="outline" label="Sign out of preview" onPress={signOut} />
+        <Button variant="outline" label="Log out" onPress={() => void signOut()} />
       ) : (
         <View style={styles.pair}>
           <View style={styles.name}>
@@ -85,76 +121,82 @@ export default function ProfileScreen() {
         </View>
       </Panel>
 
-      {plan ? (
-        <Panel title="Current plan" description="Sample only. No payment method is connected">
+      {signedIn ? (
+        <Panel title="Membership status" aside={<SubscriptionStatusBadge status={subStatus} />}>
           <View style={styles.planHeader}>
             <AppText variant="display" style={styles.planName}>
-              {plan.name}
+              {subscription?.planName ?? (restrictedSession ? "Unverified" : "Free tier")}
             </AppText>
-            <Badge color={colors.positive}>Free trial</Badge>
           </View>
-          {planRows.map(([label, value]) => (
-            <View key={label} style={[styles.row, styles.divided]}>
-              <AppText>{label}</AppText>
+          <View style={[styles.row, styles.divided]}>
+            <AppText>Access state</AppText>
+            <AppText variant="title" style={styles.rowValue}>
+              {membership?.entitlement.state ?? "free"}
+            </AppText>
+          </View>
+          {subscription?.trialEndsAt ? (
+            <View style={[styles.row, styles.divided]}>
+              <AppText>Trial ends</AppText>
               <AppText variant="title" style={styles.rowValue}>
-                {value}
+                {formatShortDate(subscription.trialEndsAt)}
               </AppText>
             </View>
-          ))}
+          ) : null}
+          {subscription?.amountPaise ? (
+            <View style={[styles.row, styles.divided]}>
+              <AppText>Plan amount</AppText>
+              <AppText variant="title" style={styles.rowValue}>
+                {formatInrFromPaise(subscription.amountPaise)}
+              </AppText>
+            </View>
+          ) : null}
           <View style={[styles.setting, styles.divided]}>
-            <AppText variant="title">What is included</AppText>
-            <BulletList items={plan.features} />
-            <Button variant="outline" label="Manage subscription" onPress={() => go("/dashboard/subscription")} />
+            <Button variant="outline" label="Subscription details" onPress={() => go("/dashboard/subscription")} />
           </View>
+        </Panel>
+      ) : null}
+
+      {signedIn && user ? (
+        <Panel title="Training preferences" description={saving ? "Saving to account…" : "Synced with your Gymmy account"}>
+          {error ? (
+            <View style={styles.setting}>
+              <AppText accessibilityRole="alert" style={{ color: colors.danger }}>
+                {error}
+              </AppText>
+            </View>
+          ) : null}
+          <View style={styles.setting}>
+            <AppText variant="title">Fitness level</AppText>
+            <Chips
+              label="Fitness level"
+              options={FITNESS_LEVELS}
+              value={user.fitnessLevel}
+              onChange={(fitnessLevel) => void updatePref({ fitnessLevel })}
+            />
+          </View>
+          <Setting label="Where you train">
+            <Chips
+              label="Where you train"
+              options={ENVIRONMENTS}
+              value={user.preferredEnvironment}
+              onChange={(preferredEnvironment) => void updatePref({ preferredEnvironment })}
+            />
+          </Setting>
+          <Setting label="Weekly goal" hint="Used on your dashboard and progress charts">
+            <Stepper
+              label="weekly goal"
+              value={user.weeklyGoalSessions}
+              display={`${user.weeklyGoalSessions} / week`}
+              onChange={(weeklyGoalSessions) => void updatePref({ weeklyGoalSessions })}
+              {...GOAL_RANGE}
+            />
+          </Setting>
         </Panel>
       ) : (
-        <Panel title="Current plan">
-          <EmptyState title="No plan" message="This sample member has no plan selected." />
+        <Panel title="Account settings">
+          <EmptyState title="Not signed in" message="Log in to customize your fitness level and weekly session goal." />
         </Panel>
       )}
-
-      <Panel title="Settings" description="Saved only on this phone">
-        <View style={styles.setting}>
-          <AppText variant="title">Fitness level</AppText>
-          <Chips
-            label="Fitness level"
-            options={FITNESS_LEVELS}
-            value={settings.fitnessLevel}
-            onChange={(fitnessLevel) => updateSettings({ fitnessLevel })}
-          />
-        </View>
-        <Setting label="Where you train">
-          <Chips
-            label="Where you train"
-            options={ENVIRONMENTS}
-            value={settings.environment}
-            onChange={(environment) => updateSettings({ environment })}
-          />
-        </Setting>
-        <Setting label="Weekly goal" hint="Used on your dashboard and in your progress chart">
-          <Stepper
-            label="weekly goal"
-            value={settings.weeklyGoal}
-            display={`${settings.weeklyGoal} / week`}
-            onChange={(weeklyGoal) => updateSettings({ weeklyGoal })}
-            {...GOAL_RANGE}
-          />
-        </Setting>
-        <View style={[styles.row, styles.divided]}>
-          <View style={styles.name}>
-            <AppText variant="title">Show sample workouts</AppText>
-            <AppText variant="caption">Turn off to see only workouts you log</AppText>
-          </View>
-          <Toggle
-            label="Show sample workouts"
-            value={settings.showSampleHistory}
-            onChange={(showSampleHistory) => updateSettings({ showSampleHistory })}
-          />
-        </View>
-        <View style={[styles.setting, styles.divided]}>
-          <Button variant="outline" label="Reset saved data" onPress={confirmReset} />
-        </View>
-      </Panel>
     </Screen>
   );
 }

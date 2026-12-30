@@ -9,25 +9,23 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { LaunchScreen } from "@/components/launch-screen";
-import { DemoProvider, useDemoStore } from "@/state/demo-store";
+import { AuthProvider, useAuth } from "@/state/auth-store";
 import { colors } from "@/theme";
 
-// Links that open a screen directly keep the tabs underneath, so Back always has somewhere to go.
 export const unstable_settings = { anchor: "(tabs)" };
 
-// Hold the native splash until the brand fonts and saved demo data are ready.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <DemoProvider>
+    <AuthProvider>
       <App />
-    </DemoProvider>
+    </AuthProvider>
   );
 }
 
 function App() {
-  const { hydrated } = useDemoStore();
+  const { hydrated } = useAuth();
   const [fontsLoaded, fontError] = useFonts({
     BarlowCondensed_700Bold,
     Geist_400Regular,
@@ -36,7 +34,6 @@ function App() {
   });
   const [launching, setLaunching] = useState(true);
   const finishLaunch = useCallback(() => setLaunching(false), []);
-  // If fonts fail to load, continue with system fonts instead of blocking the app.
   const ready = hydrated && (fontsLoaded || fontError !== null);
 
   useEffect(() => {

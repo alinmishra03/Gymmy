@@ -11,7 +11,7 @@ export const SITE_CONFIG = {
   url: "http://localhost:3000",
   supportEmail: "support@gymmy.example",
   phaseNotice:
-    "Phase 1 Frontend Preview — Authentication, live payments, and backend persistence are scheduled for Phases 2 and 3.",
+    "Gymmy Member Platform — Real member authentication, workout tracking, and nutrition access.",
 } as const;
 
 export const PRIMARY_NAV_LINKS: NavItem[] = [
@@ -40,7 +40,6 @@ export const FOOTER_COLUMNS: { heading: string; links: NavItem[] }[] = [
       { label: "Login", href: "/login" },
       { label: "Create Account", href: "/register" },
       { label: "Member Dashboard", href: "/dashboard" },
-      { label: "Admin Console", href: "/admin" },
     ],
   },
   {

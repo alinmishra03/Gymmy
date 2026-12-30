@@ -8,18 +8,15 @@ import { Logo } from "@/components/logo";
 import { AppText } from "@/components/typography";
 import { Button, LinkRow } from "@/components/ui";
 import { openSupportEmail } from "@/lib/email";
-import { describeMember } from "@/lib/member";
-import { ADMIN_NAV, HELP_NAV, MEMBER_NAV, programsHref, useGo } from "@/lib/navigation";
-import { useDemoStore } from "@/state/demo-store";
+import { HELP_NAV, MEMBER_NAV, programsHref, useGo } from "@/lib/navigation";
+import { useAuth } from "@/state/auth-store";
 import { colors, fonts } from "@/theme";
 
-/** Every destination in the app, grouped like the website's header, sidebars and footer. */
+/** Every destination in the app, grouped like the website's header and member sidebar. */
 export default function MenuScreen() {
   const router = useRouter();
   const go = useGo();
-  const { member, signedIn, signOut } = useDemoStore();
-  const profile = describeMember(member);
-  // The menu gives way to the chosen screen, so Back returns to where the menu was opened.
+  const { user, signedIn, restrictedSession, signOut } = useAuth();
   const open = (href: string) => go(href === "/programs" ? programsHref() : href, "replace");
 
   return (
@@ -49,17 +46,19 @@ export default function MenuScreen() {
           ))}
         </View>
 
-        {signedIn ? (
+        {signedIn && user ? (
           <View style={styles.account}>
-            <AppText variant="eyebrow">Preview session</AppText>
-            <AppText variant="title">{profile.fullName}</AppText>
-            <AppText variant="caption">{profile.email}</AppText>
+            <AppText variant="eyebrow">
+              {restrictedSession ? "Verification pending" : "Signed-in member"}
+            </AppText>
+            <AppText variant="title">{user.fullName}</AppText>
+            <AppText variant="caption">{user.email}</AppText>
             <View style={styles.pair}>
               <View style={styles.flex}>
                 <Button label="Dashboard" onPress={() => open("/dashboard")} />
               </View>
               <View style={styles.flex}>
-                <Button variant="outline" label="Sign out" hint="Sign out of preview" onPress={signOut} />
+                <Button variant="outline" label="Log out" hint="Sign out of your account" onPress={() => void signOut()} />
               </View>
             </View>
           </View>
@@ -76,7 +75,6 @@ export default function MenuScreen() {
 
         <View>
           <MenuGroup title="Member dashboard" items={MEMBER_NAV} onOpen={open} />
-          <MenuGroup title="Admin console (preview)" items={ADMIN_NAV} onOpen={open} />
           <MenuGroup title="Company and help" items={HELP_NAV} onOpen={open} />
         </View>
 
@@ -90,7 +88,6 @@ export default function MenuScreen() {
           <AppText variant="caption">
             © {SITE_CONFIG.name}. Fitness and nutrition content is general education, not medical advice.
           </AppText>
-          <AppText variant="caption">Preview app. Sign-in, payments and online accounts are not connected yet.</AppText>
         </View>
       </ScrollView>
     </SafeAreaView>

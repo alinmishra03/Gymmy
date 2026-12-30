@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { PageHero } from "@/components/marketing";
 import { Screen } from "@/components/screen";
 import { AppText } from "@/components/typography";
-import { Button, Notice } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { colors } from "@/theme";
 
 interface AuthScreenProps {
@@ -13,17 +13,12 @@ interface AuthScreenProps {
   image: string;
   focus?: number;
   children: ReactNode;
-  /** Link to the related auth screen. */
   footer: { question: string; label: string; onPress: () => void };
 }
 
 export function AuthScreen({ title, description, image, focus = 70, children, footer }: AuthScreenProps) {
   return (
     <Screen back hero={<PageHero image={image} focus={focus} eyebrow="Your account" title={title} description={description} />}>
-      <Notice>
-        Authentication is not connected yet. Forms are checked on your phone and open a preview with sample data. No account is
-        created and no password is sent or stored.
-      </Notice>
       {children}
       <View style={styles.footer}>
         <AppText style={styles.center}>{footer.question}</AppText>

@@ -22,6 +22,12 @@ export function SubscriptionStatusBadge({ status }: { status: SubscriptionStatus
 }
 
 const PAYMENT_TONES: Record<string, "ember" | "positive" | "caution" | "muted" | "neutral"> = {
+  captured: "positive",
+  authorized: "caution",
+  created: "caution",
+  failed: "muted",
+  refunded: "neutral",
+  partially_refunded: "neutral",
   "Trial Period": "ember",
   Scheduled: "caution",
   Refunded: "muted",

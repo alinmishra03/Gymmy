@@ -1,30 +1,49 @@
-import { type Href, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { validateLoginForm } from "@core/logic/auth";
 import { AuthScreen } from "@/components/auth";
 import { Checkbox, EmailField, PasswordField } from "@/components/forms";
-import { Button } from "@/components/ui";
-import { nameFromEmail } from "@/lib/member";
+import { AppText } from "@/components/typography";
+import { Button, Notice } from "@/components/ui";
+import { getMobileErrorMessage } from "@/lib/mobile-api";
 import { safeNextPath, useGo } from "@/lib/navigation";
-import { useDemoStore } from "@/state/demo-store";
+import { useAuth } from "@/state/auth-store";
+import { colors } from "@/theme";
 
 export default function LoginScreen() {
-  const router = useRouter();
   const go = useGo();
-  const { next } = useLocalSearchParams<{ next?: string }>();
-  const { signIn } = useDemoStore();
+  const { next, registered } = useLocalSearchParams<{
+    next?: string;
+    registered?: string;
+  }>();
+  const { signIn } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
-  const submit = () => {
+  const infoNotice =
+    registered === "1"
+      ? "Account created. Log in with your email and password to access your member dashboard."
+      : null;
+
+  const submit = async () => {
+    setFormError(null);
     const result = validateLoginForm(email, password);
     setErrors(result.errors);
     if (!result.valid) return;
-    signIn({ fullName: nameFromEmail(email), email: email.trim() }, remember);
-    // Returns to the waiting screen when there is one; otherwise it takes this screen's place.
-    router.dismissTo(safeNextPath(next, "/dashboard") as Href);
+
+    setPending(true);
+    try {
+      await signIn(email.trim(), password, remember);
+      go(safeNextPath(next, "/dashboard"), "replace");
+    } catch (err) {
+      setFormError(getMobileErrorMessage(err, "Unable to log in. Please check your credentials."));
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -38,6 +57,12 @@ export default function LoginScreen() {
         onPress: () => go(next ? `/register?next=${encodeURIComponent(next)}` : "/register", "replace"),
       }}
     >
+      {infoNotice && !formError ? <Notice>{infoNotice}</Notice> : null}
+      {formError ? (
+        <AppText accessibilityRole="alert" style={{ color: colors.danger }}>
+          {formError}
+        </AppText>
+      ) : null}
       <EmailField label="Email" value={email} onChangeText={setEmail} error={errors.email} />
       <PasswordField
         label="Password"
@@ -49,7 +74,7 @@ export default function LoginScreen() {
         error={errors.password}
       />
       <Checkbox label="Keep me signed in on this device" checked={remember} onChange={setRemember} />
-      <Button label="Login (preview)" onPress={submit} />
+      <Button label={pending ? "Signing in…" : "Login"} disabled={pending} onPress={submit} />
       <Button variant="outline" label="Forgot password?" onPress={() => go("/forgot-password")} />
     </AuthScreen>
   );

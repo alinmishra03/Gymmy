@@ -6,23 +6,29 @@ import {
   ResetPasswordPayload,
 } from "../models/user";
 
-export interface DemoActionResult {
-  ok: boolean;
-  /** Always "frontend-demo" in Phase 1 — nothing leaves the browser. */
-  mode: "frontend-demo";
-  message: string;
+export interface EmailDeliverySummary {
+  channel: "resend" | "local_dev_outbox" | "unconfigured";
+  configured: boolean;
+  sent: boolean;
+  message?: string;
 }
 
-/**
- * Contract the web app (and the future mobile app) codes against.
- * Phase 1 ships a browser-only demo implementation; Phase 2 swaps in a real API client.
- */
+export interface AuthActionResult {
+  ok: boolean;
+  mode: "api" | "frontend-demo";
+  message: string;
+  emailDelivery?: EmailDeliverySummary;
+}
+
+export type DemoActionResult = AuthActionResult;
+
 export interface AuthService {
   getSession(): AuthSession;
   subscribe(listener: () => void): () => void;
+  hydrateSession?(): Promise<AuthSession>;
   signIn(credentials: LoginCredentials): Promise<AuthSession>;
   register(payload: RegisterPayload): Promise<AuthSession>;
-  requestPasswordReset(payload: ForgotPasswordPayload): Promise<DemoActionResult>;
-  resetPassword(payload: ResetPasswordPayload): Promise<DemoActionResult>;
+  requestPasswordReset(payload: ForgotPasswordPayload): Promise<AuthActionResult>;
+  resetPassword(payload: ResetPasswordPayload): Promise<AuthActionResult>;
   signOut(): Promise<void>;
 }

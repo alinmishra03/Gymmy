@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { Logo } from "@/components/layout/logo";
-import { DemoNotice } from "@/components/ui/demo-notice";
 
 interface AuthShellProps {
   title: string;
@@ -26,10 +25,6 @@ export function AuthShell({
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
           <h1 className="display text-5xl text-bone sm:text-6xl">{title}</h1>
           <p className="mt-4 text-base leading-relaxed text-fog">{description}</p>
-          <DemoNotice className="mt-6">
-            Authentication is not connected yet. Forms validate in your browser and open a preview with sample data — no account is
-            created and no password is sent or stored.
-          </DemoNotice>
           <div className="mt-8">{children}</div>
           {footer ? <div className="mt-8 border-t hairline pt-6 text-sm text-fog">{footer}</div> : null}
         </div>

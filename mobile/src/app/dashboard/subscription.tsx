@@ -1,61 +1,109 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { DEFAULT_PRICING_CONFIG } from "@core/config/pricing";
-import { DEMO_SUBSCRIPTION } from "@core/data/dashboard-demo";
-import { formatPlanPriceWithDuration, getPlanById } from "@core/logic/subscription";
+import {
+  formatInrFromPaise,
+  formatShortDate,
+  mapBackendSubscriptionStatus,
+  type MembershipStateDto,
+} from "@core/models/member-api";
 import { ConsoleScreen, SubscriptionStatusBadge } from "@/components/console";
 import { Panel } from "@/components/dashboard";
-import { PlanPicker } from "@/components/plans";
 import { AppText } from "@/components/typography";
-import { Button, DetailRows, Notice, Toggle } from "@/components/ui";
+import { DetailRows, EmptyState, Notice } from "@/components/ui";
+import { getMobileErrorMessage, mobileApi } from "@/lib/mobile-api";
+import { useAuth } from "@/state/auth-store";
 import { colors } from "@/theme";
 
 export default function SubscriptionScreen() {
-  const [planId, setPlanId] = useState(DEMO_SUBSCRIPTION.planId);
-  const [autoRenew, setAutoRenew] = useState(DEMO_SUBSCRIPTION.autoRenew);
-  const [status, setStatus] = useState(DEMO_SUBSCRIPTION.status);
-  const plan = getPlanById(DEFAULT_PRICING_CONFIG, planId) ?? DEFAULT_PRICING_CONFIG[0];
-  const cancelled = status === "cancelled";
+  const { signedIn } = useAuth();
+  const [membership, setMembership] = useState<MembershipStateDto | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    let active = true;
+    mobileApi
+      .getMembership()
+      .then((data) => {
+        if (active) {
+          setMembership(data);
+          setError(null);
+        }
+      })
+      .catch((err) => {
+        if (active) setError(getMobileErrorMessage(err, "Unable to load subscription details."));
+      });
+    return () => {
+      active = false;
+    };
+  }, [signedIn]);
+
+  const subscription = membership?.subscription ?? null;
+  const statusBadge = mapBackendSubscriptionStatus(subscription?.status);
+  const plans = membership?.plans ?? [];
 
   return (
     <ConsoleScreen
-      area="member"
       current="/dashboard/subscription"
       title="Subscription status"
-      description="Your current plan, trial, and renewal settings."
+      description="Read-only view of your current membership, trial state, and published plans."
     >
-      <Panel title="Current plan" aside={<SubscriptionStatusBadge status={status} />}>
+      {error ? (
+        <AppText accessibilityRole="alert" style={{ color: colors.danger }}>
+          {error}
+        </AppText>
+      ) : null}
+
+      <Panel title="Current membership" aside={<SubscriptionStatusBadge status={statusBadge} />}>
         <View style={styles.body}>
-          <AppText variant="display">{plan.name}</AppText>
-          <AppText>{plan.tagline}</AppText>
+          <AppText variant="display">{subscription?.planName ?? "No active paid plan"}</AppText>
+          <AppText variant="caption">
+            Entitlement tier: {membership?.entitlement.state ?? "unknown"}
+          </AppText>
           <View style={styles.rows}>
             <DetailRows
               rows={[
-                ["Billing period", plan.durationLabel],
-                ["Trial remaining", cancelled ? "—" : `${DEMO_SUBSCRIPTION.trialDaysRemaining ?? 0} days`],
-                ["Price after trial", formatPlanPriceWithDuration(plan)],
-                ["Next charge", cancelled ? "None" : DEMO_SUBSCRIPTION.renewalDateLabel],
+                [
+                  "Trial status",
+                  subscription?.trialEndsAt
+                    ? `Ends ${formatShortDate(subscription.trialEndsAt)}`
+                    : membership?.trial.used
+                      ? "Used"
+                      : membership?.trial.eligible
+                        ? `Eligible (${membership.trial.trialDays} days)`
+                        : membership?.trial.ineligibleReason ?? "Unavailable",
+                ],
+                ["Current period end", formatShortDate(subscription?.currentPeriodEnd)],
+                ["Billing gateway", membership?.billing.available ? "Razorpay configured" : "Not configured"],
               ]}
             />
           </View>
-          <View style={styles.renew}>
-            <View style={styles.flex}>
-              <AppText variant="title">Auto-renew</AppText>
-              <AppText variant="caption">Continue on this plan when the period ends</AppText>
-            </View>
-            <Toggle label="Auto-renew" value={autoRenew && !cancelled} onChange={setAutoRenew} disabled={cancelled} />
-          </View>
-          <Button
-            variant="outline"
-            label={cancelled ? "Resume trial" : "Cancel trial"}
-            onPress={() => setStatus(cancelled ? "trialing" : "cancelled")}
-          />
-          <Notice>Changes on this page update the screen only. No subscription exists and nothing is billed.</Notice>
+          <Notice>
+            Read-only on mobile. Trials, plan switches, and online checkout are managed from the Gymmy website.
+          </Notice>
         </View>
       </Panel>
-      <Panel title="Change plan" description="Every plan includes the same free trial">
+
+      <Panel title="Published plans" description="Reference pricing from the backend">
         <View style={styles.body}>
-          <PlanPicker detailed value={planId} onChange={setPlanId} disabled={cancelled} />
+          {plans.length === 0 ? (
+            <EmptyState title="No published plans" message="Administrators have not published membership plans yet." />
+          ) : (
+            plans.map((plan) => (
+              <View key={plan.id} style={styles.planCard}>
+                <View style={styles.planHeader}>
+                  <AppText variant="title">{plan.name}</AppText>
+                  <AppText variant="title" style={{ color: colors.ember }}>
+                    {formatInrFromPaise(plan.amountPaise)}
+                  </AppText>
+                </View>
+                <AppText variant="caption">
+                  {plan.intervalMonths} month(s) · {plan.trialDays}-day trial
+                </AppText>
+                <AppText variant="caption">{plan.description}</AppText>
+              </View>
+            ))
+          )}
         </View>
       </Panel>
     </ConsoleScreen>
@@ -63,8 +111,8 @@ export default function SubscriptionScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, gap: 2 },
   body: { gap: 16, padding: 16 },
   rows: { paddingVertical: 16, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
-  renew: { flexDirection: "row", alignItems: "center", gap: 16 },
+  planCard: { gap: 4, padding: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.ink },
+  planHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
 });

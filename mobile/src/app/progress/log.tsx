@@ -1,81 +1,99 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import Check from "lucide-react-native/icons/check";
 import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
-import { DEMO_ENROLLED_PROGRAMS } from "@core/data/dashboard-demo";
-import { WORKOUT_PROGRAMS } from "@core/data/programs";
 import { Field, TextField } from "@/components/forms";
 import { Screen } from "@/components/screen";
-import { Button, Chips, PageIntro, Stepper } from "@/components/ui";
-import { dateKey, DURATION_RANGE } from "@/lib/workouts";
-import { useDemoStore } from "@/state/demo-store";
+import { AppText } from "@/components/typography";
+import { Button, Chips, EmptyState, PageIntro, Stepper } from "@/components/ui";
+import { getMobileErrorMessage, mobileApi } from "@/lib/mobile-api";
+import { useGo } from "@/lib/navigation";
+import { DURATION_RANGE } from "@/lib/workouts";
+import { useAuth } from "@/state/auth-store";
+import { colors } from "@/theme";
 
-const OTHER = "Other workout";
-const PROGRAM_OPTIONS = [...WORKOUT_PROGRAMS.map((program) => program.title), OTHER];
+const CATEGORIES = ["Strength", "Cardio", "Mobility", "HIIT", "Sports", "Recovery", "Other"] as const;
 const DAYS = ["Today", "Yesterday"] as const;
 
 export default function LogWorkoutScreen() {
   const router = useRouter();
-  const { logWorkout } = useDemoStore();
-  const params = useLocalSearchParams<{ program?: string }>();
-  const startSlug = params.program ?? DEMO_ENROLLED_PROGRAMS[0]?.programSlug;
-  const [programTitle, setProgramTitle] = useState(
-    () => WORKOUT_PROGRAMS.find((item) => item.slug === startSlug)?.title ?? OTHER
-  );
-  // Null means "use the suggestion for the chosen program".
-  const [customTitle, setCustomTitle] = useState<string | null>(null);
-  const [customDuration, setCustomDuration] = useState<number | null>(null);
+  const go = useGo();
+  const { signedIn } = useAuth();
+  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("Strength");
+  const [title, setTitle] = useState("");
+  const [duration, setDuration] = useState(40);
   const [day, setDay] = useState<(typeof DAYS)[number]>("Today");
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const program = WORKOUT_PROGRAMS.find((item) => item.title === programTitle);
-  const title = customTitle ?? program?.sampleSessions[0]?.title ?? "";
-  const duration = customDuration ?? program?.sessionLengthMinutes ?? 30;
+  if (!signedIn) {
+    return (
+      <Screen back>
+        <PageIntro eyebrow="Workout log" title="Log a workout.">
+          Sign in with your member account to record training sessions.
+        </PageIntro>
+        <EmptyState title="Login required" message="You need a signed-in member session to save workouts.">
+          <Button label="Login" onPress={() => go("/login?next=/progress/log")} />
+        </EmptyState>
+      </Screen>
+    );
+  }
+
   const missingTitle = title.trim().length === 0;
 
-  const save = () => {
-    // A second tap while the screen is closing must not log the workout twice.
-    if (submitted && !missingTitle) return;
+  const save = async () => {
+    setError(null);
     setSubmitted(true);
-    if (missingTitle) return;
-    logWorkout({
-      loggedOn: dateKey(day === "Today" ? 0 : 1),
-      sessionTitle: title.trim(),
-      programTitle,
-      durationMinutes: duration,
-    });
-    AccessibilityInfo.announceForAccessibility("Workout logged");
-    router.dismissTo("/progress");
+    if (missingTitle || saving) return;
+
+    const performedAt = new Date();
+    if (day === "Yesterday") {
+      performedAt.setDate(performedAt.getDate() - 1);
+    }
+
+    setSaving(true);
+    try {
+      await mobileApi.createWorkout({
+        title: title.trim(),
+        category,
+        performedAt: performedAt.toISOString(),
+        durationMinutes: duration,
+      });
+      AccessibilityInfo.announceForAccessibility("Workout logged");
+      router.dismissTo("/progress");
+    } catch (err) {
+      setError(getMobileErrorMessage(err, "Unable to save workout."));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <Screen back>
       <PageIntro eyebrow="Workout log" title="Log a workout.">
-        Saved only on this phone. You can remove it later from your history.
+        Saved directly to your Gymmy account workout history.
       </PageIntro>
 
-      <Field label="Program">
-        <Chips
-          label="Program"
-          options={PROGRAM_OPTIONS}
-          value={programTitle}
-          onChange={(next) => {
-            setProgramTitle(next);
-            setCustomTitle(null);
-            setCustomDuration(null);
-          }}
-        />
+      {error ? (
+        <AppText accessibilityRole="alert" style={{ color: colors.danger }}>
+          {error}
+        </AppText>
+      ) : null}
+
+      <Field label="Category">
+        <Chips label="Category" options={CATEGORIES} value={category} onChange={setCategory} />
       </Field>
 
       <TextField
         label="Workout name"
         error={submitted && missingTitle ? "Enter a workout name." : undefined}
-        maxLength={60}
+        maxLength={140}
         onChangeText={(text) => {
-          setCustomTitle(text);
+          setTitle(text);
           setSubmitted(false);
         }}
-        placeholder="For example, Morning run"
+        placeholder="For example, Upper body strength"
         returnKeyType="done"
         value={title}
       />
@@ -85,7 +103,7 @@ export default function LogWorkoutScreen() {
           label="duration"
           value={duration}
           display={`${duration} min`}
-          onChange={setCustomDuration}
+          onChange={setDuration}
           {...DURATION_RANGE}
         />
       </Field>
@@ -94,7 +112,7 @@ export default function LogWorkoutScreen() {
         <Chips label="When" options={DAYS} value={day} onChange={setDay} />
       </Field>
 
-      <Button icon={Check} label="Save completed workout" onPress={save} />
+      <Button icon={Check} label={saving ? "Saving…" : "Save completed workout"} disabled={saving} onPress={() => void save()} />
     </Screen>
   );
 }

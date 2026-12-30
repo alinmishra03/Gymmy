@@ -37,7 +37,8 @@
       ],
       "expo-font",
       "expo-status-bar",
-      "expo-system-ui"
+      "expo-system-ui",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

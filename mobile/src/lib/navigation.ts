@@ -5,7 +5,7 @@ import type { DifficultyLevel, ProgramCategory } from "@core/models/program";
 /** Screens in the tab bar. Everything else opens above it. */
 const TAB_ROOTS = ["/", "/programs", "/nutrition", "/progress", "/profile"];
 
-/** Same order as the website's member sidebar. Charts and guides already have their own tabs. */
+/** Member dashboard navigation items. */
 export const MEMBER_NAV: NavItem[] = [
   { label: "Overview", href: "/dashboard" },
   { label: "My Programs", href: "/dashboard/programs" },
@@ -14,17 +14,6 @@ export const MEMBER_NAV: NavItem[] = [
   { label: "Subscription", href: "/dashboard/subscription" },
   { label: "Payment History", href: "/dashboard/payments" },
   { label: "Profile Settings", href: "/dashboard/settings" },
-];
-
-export const ADMIN_NAV: NavItem[] = [
-  { label: "Overview", href: "/admin" },
-  { label: "Users", href: "/admin/users" },
-  { label: "Workout Programs", href: "/admin/programs" },
-  { label: "Nutrition Content", href: "/admin/nutrition" },
-  { label: "Subscriptions", href: "/admin/subscriptions" },
-  { label: "Payment Records", href: "/admin/payments" },
-  { label: "Trials", href: "/admin/trials" },
-  { label: "Pricing", href: "/admin/pricing" },
 ];
 
 export const HELP_NAV = FOOTER_COLUMNS.find((column) => column.heading === "Company")?.links ?? [];

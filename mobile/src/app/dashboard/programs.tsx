@@ -1,78 +1,213 @@
 import Check from "lucide-react-native/icons/check";
-import RotateCcw from "lucide-react-native/icons/rotate-ccw";
-import { useState } from "react";
+import Pause from "lucide-react-native/icons/pause";
+import Play from "lucide-react-native/icons/play";
+import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { DEMO_ENROLLED_PROGRAMS } from "@core/data/dashboard-demo";
-import { WORKOUT_PROGRAMS } from "@core/data/programs";
-import { ProgramCard } from "@/components/cards";
+import {
+  programCoverBySlug,
+  type ProgramEnrollmentDto,
+  type ProgramSummaryDto,
+} from "@core/models/member-api";
 import { ConsoleScreen } from "@/components/console";
-import { ProgressBar } from "@/components/dashboard";
+import { Panel, ProgressBar } from "@/components/dashboard";
 import { Section } from "@/components/marketing";
 import { AppText } from "@/components/typography";
-import { Button, CardGrid, HeroImage } from "@/components/ui";
+import { Badge, Button, CardGrid, EmptyState, HeroImage } from "@/components/ui";
+import { getMobileErrorMessage, mobileApi } from "@/lib/mobile-api";
 import { programsHref, useGo } from "@/lib/navigation";
+import { useAuth } from "@/state/auth-store";
 import { colors } from "@/theme";
-
-const ENROLLED = new Set(DEMO_ENROLLED_PROGRAMS.map((program) => program.programSlug));
-const SUGGESTIONS = WORKOUT_PROGRAMS.filter((program) => !ENROLLED.has(program.slug)).slice(0, 3);
 
 export default function MyProgramsScreen() {
   const go = useGo();
-  const [extra, setExtra] = useState<Record<string, number>>({});
+  const { signedIn, restrictedSession } = useAuth();
+  const [enrollments, setEnrollments] = useState<ProgramEnrollmentDto[]>([]);
+  const [catalogue, setCatalogue] = useState<ProgramSummaryDto[]>([]);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!signedIn) return;
+    setError(null);
+    try {
+      const [enrRes, catRes] = await Promise.all([mobileApi.listEnrollments(), mobileApi.listPrograms()]);
+      setEnrollments(enrRes.enrollments);
+      setCatalogue(catRes.programs);
+    } catch (err) {
+      setError(getMobileErrorMessage(err, "Unable to load your programs."));
+    }
+  }, [signedIn]);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    let active = true;
+    Promise.all([mobileApi.listEnrollments(), mobileApi.listPrograms()])
+      .then(([enrRes, catRes]) => {
+        if (!active) return;
+        setEnrollments(enrRes.enrollments);
+        setCatalogue(catRes.programs);
+        setError(null);
+      })
+      .catch((err) => {
+        if (active) setError(getMobileErrorMessage(err, "Unable to load your programs."));
+      });
+    return () => {
+      active = false;
+    };
+  }, [signedIn]);
+
+  const completeNext = async (program: ProgramEnrollmentDto) => {
+    setBusyId(program.id);
+    setError(null);
+    setFeedback(null);
+    try {
+      const detail = await mobileApi.getProgramBySlug(program.programSlug);
+      const next = detail.program.sessions[program.completedCount] ?? detail.program.sessions[0];
+      if (!next) {
+        setError("No sessions found on this program.");
+        return;
+      }
+      await mobileApi.completeProgramSession({
+        enrollmentId: program.id,
+        sessionKey: next.sessionKey,
+        durationMinutes: next.estimatedMinutes || 30,
+      });
+      setFeedback(`Completed "${next.title}".`);
+      await load();
+    } catch (err) {
+      setError(getMobileErrorMessage(err, "Unable to mark session complete."));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const setStatus = async (enrollmentId: string, status: "active" | "paused" | "cancelled") => {
+    setBusyId(enrollmentId);
+    setError(null);
+    setFeedback(null);
+    try {
+      await mobileApi.updateEnrollmentStatus(enrollmentId, status);
+      setFeedback(`Program marked ${status}.`);
+      await load();
+    } catch (err) {
+      setError(getMobileErrorMessage(err, "Unable to update enrollment."));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const enroll = async (program: ProgramSummaryDto) => {
+    setBusyId(program.id);
+    setError(null);
+    setFeedback(null);
+    try {
+      await mobileApi.enrollInProgram(program.id);
+      setFeedback(`Enrolled in "${program.title}".`);
+      await load();
+    } catch (err) {
+      setError(getMobileErrorMessage(err, "Unable to enroll."));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const activeSlugs = new Set(enrollments.filter((e) => e.status !== "cancelled").map((e) => e.programSlug));
+  const available = catalogue.filter((item) => !activeSlugs.has(item.slug));
 
   return (
     <ConsoleScreen
-      area="member"
       current="/dashboard/programs"
       title="My programs"
-      description="The programs you are following, with your progress through each block."
+      description="Your active workout programs, session completions, and enrollment controls."
     >
-      <CardGrid
-        items={DEMO_ENROLLED_PROGRAMS}
-        keyOf={(program) => program.programSlug}
-        render={(program) => {
-          const added = extra[program.programSlug] ?? 0;
-          const completed = Math.min(program.totalSessions, program.completedSessions + added);
-          const percent = (completed / program.totalSessions) * 100;
-          const setAdded = (next: number) => setExtra((current) => ({ ...current, [program.programSlug]: next }));
-          return (
-            <View style={styles.card}>
-              <HeroImage image={program.coverImage} alt={program.programTitle} />
-              <View style={styles.body}>
-                <AppText variant="eyebrow">
-                  {program.level} · Week {program.currentWeek} of {program.totalWeeks}
-                </AppText>
-                <AppText variant="display" style={styles.title}>
-                  {program.programTitle}
-                </AppText>
-                <AppText>Next session: {program.nextSessionLabel}</AppText>
-                <View style={styles.counts}>
-                  <AppText variant="caption" accessibilityLiveRegion="polite">
-                    {completed} of {program.totalSessions} sessions
+      {error ? <AppText accessibilityRole="alert" style={{ color: colors.danger }}>{error}</AppText> : null}
+      {feedback ? <AppText style={{ color: colors.positive }}>{feedback}</AppText> : null}
+
+      {enrollments.length === 0 ? (
+        <Panel title="Active enrollments">
+          <EmptyState title="No enrolled programs" message="Choose a published program below once your email is verified." />
+        </Panel>
+      ) : (
+        <CardGrid
+          items={enrollments}
+          keyOf={(program) => program.id}
+          render={(program) => {
+            const busy = busyId === program.id;
+            const finished = program.status === "completed" || program.completedCount >= program.totalSessions;
+            return (
+              <View style={styles.card}>
+                <HeroImage image={programCoverBySlug(program.programSlug, program.programEnvironment)} alt={program.programTitle} />
+                <View style={styles.body}>
+                  <View style={styles.rowBetween}>
+                    <AppText variant="eyebrow">
+                      {program.programLevel} · Week {program.currentWeek}
+                    </AppText>
+                    <Badge color={program.status === "active" ? colors.positive : colors.smoke}>{program.status}</Badge>
+                  </View>
+                  <AppText variant="display" style={styles.title}>
+                    {program.programTitle}
                   </AppText>
-                  <AppText variant="caption">{Math.round(percent)}%</AppText>
+                  <View style={styles.counts}>
+                    <AppText variant="caption">
+                      {program.completedCount} of {program.totalSessions} sessions
+                    </AppText>
+                    <AppText variant="caption">{program.completionPercent}%</AppText>
+                  </View>
+                  <View style={styles.bar}>
+                    <ProgressBar value={program.completionPercent} label={`${program.programTitle} progress`} />
+                  </View>
+                  {program.status === "active" ? (
+                    <>
+                      <Button
+                        icon={Check}
+                        label={finished ? "Completed" : "Mark session done"}
+                        disabled={busy || finished}
+                        onPress={() => void completeNext(program)}
+                      />
+                      <Button
+                        variant="outline"
+                        icon={Pause}
+                        label="Pause program"
+                        disabled={busy}
+                        onPress={() => void setStatus(program.id, "paused")}
+                      />
+                    </>
+                  ) : null}
+                  {program.status === "paused" ? (
+                    <Button
+                      icon={Play}
+                      label="Resume program"
+                      disabled={busy}
+                      onPress={() => void setStatus(program.id, "active")}
+                    />
+                  ) : null}
                 </View>
-                <View style={styles.bar}>
-                  <ProgressBar value={percent} label={`${program.programTitle} progress`} />
-                </View>
-                <Button
-                  icon={Check}
-                  label="Mark session done"
-                  disabled={completed >= program.totalSessions}
-                  onPress={() => setAdded(added + 1)}
-                />
-                {added > 0 ? <Button variant="outline" icon={RotateCcw} label="Undo" onPress={() => setAdded(0)} /> : null}
-                <Button variant="outline" label="Program details" onPress={() => go(`/programs/${program.programSlug}`)} />
               </View>
-            </View>
-          );
-        }}
-      />
-      <AppText variant="caption">
-        Progress changes here are a preview and reset when you leave the page. To keep a session, log it in the Progress tab.
-      </AppText>
-      <Section title="More to explore">
-        <CardGrid items={SUGGESTIONS} keyOf={(program) => program.id} render={(program) => <ProgramCard program={program} />} />
+            );
+          }}
+        />
+      )}
+
+      <Section title="Published backend catalog">
+        {available.length === 0 ? (
+          <AppText variant="caption">No additional published programs available right now.</AppText>
+        ) : (
+          <View style={styles.list}>
+            {available.map((item) => (
+              <View key={item.id} style={styles.catalogCard}>
+                <AppText variant="eyebrow">{item.level} · {item.environment}</AppText>
+                <AppText variant="title">{item.title}</AppText>
+                <AppText variant="caption">{item.summary}</AppText>
+                <Button
+                  label={restrictedSession ? "Verify email to enroll" : "Enroll"}
+                  disabled={restrictedSession || busyId === item.id}
+                  onPress={() => void enroll(item)}
+                />
+              </View>
+            ))}
+          </View>
+        )}
         <Button variant="outline" label="Browse library" onPress={() => go(programsHref())} />
       </Section>
     </ConsoleScreen>
@@ -82,7 +217,10 @@ export default function MyProgramsScreen() {
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.coal },
   body: { gap: 12, padding: 16 },
+  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   title: { fontSize: 30, lineHeight: 32 },
   counts: { flexDirection: "row", justifyContent: "space-between", gap: 12, marginTop: 4 },
   bar: { flexDirection: "row" },
+  list: { gap: 12 },
+  catalogCard: { gap: 8, padding: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.coal },
 });
