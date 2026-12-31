@@ -26,7 +26,7 @@ export default function LoginScreen() {
 
   const infoNotice =
     registered === "1"
-      ? "Account created. Log in with your email and password to access your member dashboard."
+      ? "Log in with your email and password to access your member dashboard."
       : null;
 
   const submit = async () => {
@@ -57,7 +57,7 @@ export default function LoginScreen() {
         onPress: () => go(next ? `/register?next=${encodeURIComponent(next)}` : "/register", "replace"),
       }}
     >
-      {infoNotice && !formError ? <Notice>{infoNotice}</Notice> : null}
+      {infoNotice && !formError ? <Notice title="Account created">{infoNotice}</Notice> : null}
       {formError ? (
         <AppText accessibilityRole="alert" style={{ color: colors.danger }}>
           {formError}

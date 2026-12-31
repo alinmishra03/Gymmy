@@ -38,6 +38,9 @@ export function getMobileApiOrigin(): string {
   return DEFAULT_API_ORIGIN;
 }
 
+/** Matches the website's client timeout. The backend can take over 15 seconds to answer after being idle. */
+const DEFAULT_TIMEOUT_MS = 30_000;
+
 export interface MobileTokensPayload {
   accessToken: string;
   refreshToken: string;
@@ -88,7 +91,14 @@ const SKIP_REFRESH_PATHS = new Set([
   "/auth/reset-password",
 ]);
 
-let refreshPromise: Promise<boolean> | null = null;
+/**
+ * - refreshed: a usable access token is available.
+ * - invalid: the backend rejected the session, so the member must log in again.
+ * - unavailable: the backend could not answer. The stored session is kept for a later attempt.
+ */
+export type RefreshOutcome = "refreshed" | "invalid" | "unavailable";
+
+let refreshPromise: Promise<RefreshOutcome> | null = null;
 const sessionInvalidatedListeners = new Set<() => void>();
 
 export function onMobileSessionInvalidated(listener: () => void): () => void {
@@ -102,14 +112,16 @@ function generateIdempotencyKey(): string {
   return `mob_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
-export async function refreshMobileTokens(): Promise<boolean> {
+export async function refreshMobileTokens(): Promise<RefreshOutcome> {
   if (!refreshPromise) {
-    refreshPromise = (async () => {
+    refreshPromise = (async (): Promise<RefreshOutcome> => {
+      const controller = new AbortController();
+      const timeoutHandle = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
       try {
         const refreshToken = await getRefreshToken();
         if (!refreshToken) {
           await clearStoredTokens();
-          return false;
+          return "invalid";
         }
 
         const res = await fetch(`${getMobileApiOrigin()}/api/v1/auth/refresh`, {
@@ -121,6 +133,7 @@ export async function refreshMobileTokens(): Promise<boolean> {
             "Idempotency-Key": generateIdempotencyKey(),
           },
           body: JSON.stringify({ refreshToken }),
+          signal: controller.signal,
         });
 
         const json = (await res.json().catch(() => null)) as
@@ -128,20 +141,29 @@ export async function refreshMobileTokens(): Promise<boolean> {
           | { success: false; error?: { code?: string } }
           | null;
 
+        // The member logged out or logged in again while this was in flight; leave the newer state alone.
+        if ((await getRefreshToken()) !== refreshToken) {
+          return getAccessToken() ? "refreshed" : "invalid";
+        }
+
         if (!res.ok || !json || !json.success || !json.data?.tokens) {
           const code = json && !json.success ? json.error?.code : undefined;
-          if (res.status === 401 || res.status === 403 || (code && TERMINAL_AUTH_CODES.has(code))) {
+          // 400 means the stored token itself is malformed, so retrying can never succeed.
+          if ([400, 401, 403].includes(res.status) || (code && TERMINAL_AUTH_CODES.has(code))) {
             await clearStoredTokens();
+            sessionInvalidatedListeners.forEach((listener) => listener());
+            return "invalid";
           }
-          return false;
+          return "unavailable";
         }
 
         setAccessToken(json.data.tokens.accessToken);
         await setRefreshToken(json.data.tokens.refreshToken, json.data.tokens.rememberMe);
-        return true;
+        return "refreshed";
       } catch {
-        return false;
+        return "unavailable";
       } finally {
+        clearTimeout(timeoutHandle);
         refreshPromise = null;
       }
     })();
@@ -149,11 +171,21 @@ export async function refreshMobileTokens(): Promise<boolean> {
   return refreshPromise;
 }
 
+function sessionUnavailableError(): MobileApiError {
+  return new MobileApiError(
+    503,
+    "SESSION_CHECK_UNAVAILABLE",
+    "Gymmy could not confirm your session right now. Please check your connection and try again."
+  );
+}
+
 export interface MobileRequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   skipAuth?: boolean;
   skipRefresh?: boolean;
+  /** Sends this access token instead of the stored one. */
+  accessToken?: string | null;
   idempotencyKey?: string;
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -180,9 +212,9 @@ export async function mobileRequest<T>(path: string, options: MobileRequestOptio
   }
 
   if (!options.skipAuth) {
-    let token = getAccessToken();
+    let token = options.accessToken ?? getAccessToken();
     if (!token && !options.skipRefresh && !SKIP_REFRESH_PATHS.has(normalizedPath.split("?")[0])) {
-      await refreshMobileTokens();
+      if ((await refreshMobileTokens()) === "unavailable") throw sessionUnavailableError();
       token = getAccessToken();
     }
     if (token) {
@@ -191,7 +223,7 @@ export async function mobileRequest<T>(path: string, options: MobileRequestOptio
   }
 
   const controller = new AbortController();
-  const timeoutMs = options.timeoutMs ?? 15_000;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
   const externalSignal = options.signal;
   const onExternalAbort = () => controller.abort();
@@ -216,7 +248,15 @@ export async function mobileRequest<T>(path: string, options: MobileRequestOptio
       throw new MobileApiError(
         504,
         "REQUEST_TIMEOUT",
-        "The request timed out before receiving a response from the Gymmy server."
+        "The Gymmy server took too long to respond. Please try again."
+      );
+    }
+    if (Platform.OS === "web") {
+      // The backend refuses browser origins, so mobile accounts never work in a browser preview.
+      throw new MobileApiError(
+        503,
+        "BROWSER_PREVIEW_UNSUPPORTED",
+        "Accounts are not available in this browser preview. Please use the Gymmy app or the Gymmy website."
       );
     }
     throw new MobileApiError(
@@ -243,12 +283,11 @@ export async function mobileRequest<T>(path: string, options: MobileRequestOptio
     !options._retried &&
     !SKIP_REFRESH_PATHS.has(normalizedPath.split("?")[0])
   ) {
-    const refreshed = await refreshMobileTokens();
-    if (refreshed) {
+    const outcome = await refreshMobileTokens();
+    if (outcome === "refreshed") {
       return mobileRequest<T>(path, { ...options, _retried: true });
     }
-    await clearStoredTokens();
-    sessionInvalidatedListeners.forEach((listener) => listener());
+    if (outcome === "unavailable") throw sessionUnavailableError();
   }
 
   if (!res.ok) {
@@ -270,7 +309,14 @@ export async function mobileRequest<T>(path: string, options: MobileRequestOptio
 
 export function getMobileErrorMessage(err: unknown, fallback = "Something went wrong. Please try again."): string {
   if (err instanceof MobileApiError) {
-    const details = err.details as { fieldErrors?: Record<string, string[]> } | undefined;
+    // The backend sends validation details as [{ field, message }].
+    if (Array.isArray(err.details)) {
+      const first = (err.details as { message?: unknown }[]).find(
+        (item) => typeof item?.message === "string" && item.message.length > 0
+      );
+      if (first) return first.message as string;
+    }
+    const details = err.details as { fieldErrors?: Record<string, string[]> } | null | undefined;
     if (details?.fieldErrors) {
       const first = Object.values(details.fieldErrors).flat().find(Boolean);
       if (first) return first;
@@ -353,16 +399,18 @@ export const mobileApi = {
 
   async logout() {
     const refreshToken = await getRefreshToken();
+    const accessToken = getAccessToken();
+    // Sign out on this device first, so a slow or unreachable backend cannot delay it.
+    await clearStoredTokens();
     try {
       await mobileRequest("/auth/logout", {
         method: "POST",
         skipRefresh: true,
+        accessToken,
         body: refreshToken ? { refreshToken } : {},
       });
     } catch {
-      // Clear local credentials cleanly even if already revoked or offline.
-    } finally {
-      await clearStoredTokens();
+      // Already revoked or offline. Local credentials are gone either way.
     }
   },
 

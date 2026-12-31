@@ -12,6 +12,12 @@ import { useAuth } from "@/state/auth-store";
 import { colors } from "@/theme";
 
 export default function ProfileSettingsScreen() {
+  const { user } = useAuth();
+  // Remount once a saved session is restored, so the form starts from the member's own values.
+  return <ProfileSettings key={user?.id ?? "guest"} />;
+}
+
+function ProfileSettings() {
   const { user, refreshUser } = useAuth();
   const [name, setName] = useState(user?.fullName ?? "");
   const [fitnessLevel, setFitnessLevel] = useState<UserProfile["fitnessLevel"]>(user?.fitnessLevel ?? "Beginner");

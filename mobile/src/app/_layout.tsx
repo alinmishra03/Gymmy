@@ -16,6 +16,9 @@ export const unstable_settings = { anchor: "(tabs)" };
 
 SplashScreen.preventAutoHideAsync();
 
+/** Longest the splash screen waits for a saved session before the app opens and keeps checking behind it. */
+const SESSION_WAIT_MS = 3000;
+
 export default function RootLayout() {
   return (
     <AuthProvider>
@@ -34,7 +37,13 @@ function App() {
   });
   const [launching, setLaunching] = useState(true);
   const finishLaunch = useCallback(() => setLaunching(false), []);
-  const ready = hydrated && (fontsLoaded || fontError !== null);
+  const [waited, setWaited] = useState(false);
+  const ready = (hydrated || waited) && (fontsLoaded || fontError !== null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(true), SESSION_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (ready) SplashScreen.hide();

@@ -16,10 +16,34 @@ interface ConsoleScreenProps {
   children: ReactNode;
 }
 
+/** Shown in place of member content while signed out, checking a saved session, or unable to check it. */
+export function SessionGate({ message, children }: { message: string; children: ReactNode }) {
+  const { restoring, restoreError, sessionExpired, restoreSession } = useAuth();
+  if (restoring) {
+    return <EmptyState title="Checking session" message="Verifying your Gymmy member session…" />;
+  }
+  if (restoreError) {
+    return (
+      <EmptyState title="Session not confirmed" message={restoreError}>
+        <Button label="Try again" onPress={() => void restoreSession()} />
+        {children}
+      </EmptyState>
+    );
+  }
+  return (
+    <EmptyState
+      title={sessionExpired ? "Session expired" : "Login required"}
+      message={sessionExpired ? "Your session has ended. Please log in again to continue." : message}
+    >
+      {children}
+    </EmptyState>
+  );
+}
+
 /** Member dashboard screen frame enforcing authentication before rendering private member data. */
 export function ConsoleScreen({ current, title, description, children }: ConsoleScreenProps) {
   const go = useGo();
-  const { hydrated, signedIn } = useAuth();
+  const { signedIn } = useAuth();
   const strip = useRef<ScrollViewInstance>(null);
 
   const sections = (
@@ -60,22 +84,14 @@ export function ConsoleScreen({ current, title, description, children }: Console
         {description}
       </PageIntro>
 
-      {!hydrated ? (
+      {!signedIn ? (
         <View style={styles.authGate}>
-          <EmptyState
-            title="Checking session"
-            message="Verifying your Gymmy member session…"
-          />
-        </View>
-      ) : !signedIn ? (
-        <View style={styles.authGate}>
-          <EmptyState
-            title="Login required"
+          <SessionGate
             message="Sign in with your Gymmy member account to access your dashboard, workouts, and membership."
           >
             <Button label="Login" onPress={() => go(`/login?next=${encodeURIComponent(current)}`)} />
             <Button variant="outline" label="Create account" onPress={() => go(`/register?next=${encodeURIComponent(current)}`)} />
-          </EmptyState>
+          </SessionGate>
         </View>
       ) : (
         children

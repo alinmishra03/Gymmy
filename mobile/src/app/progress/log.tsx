@@ -2,10 +2,11 @@ import { useRouter } from "expo-router";
 import Check from "lucide-react-native/icons/check";
 import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
+import { SessionGate } from "@/components/console";
 import { Field, TextField } from "@/components/forms";
 import { Screen } from "@/components/screen";
 import { AppText } from "@/components/typography";
-import { Button, Chips, EmptyState, PageIntro, Stepper } from "@/components/ui";
+import { Button, Chips, PageIntro, Stepper } from "@/components/ui";
 import { getMobileErrorMessage, mobileApi } from "@/lib/mobile-api";
 import { useGo } from "@/lib/navigation";
 import { DURATION_RANGE } from "@/lib/workouts";
@@ -33,9 +34,9 @@ export default function LogWorkoutScreen() {
         <PageIntro eyebrow="Workout log" title="Log a workout.">
           Sign in with your member account to record training sessions.
         </PageIntro>
-        <EmptyState title="Login required" message="You need a signed-in member session to save workouts.">
+        <SessionGate message="You need a signed-in member session to save workouts.">
           <Button label="Login" onPress={() => go("/login?next=/progress/log")} />
-        </EmptyState>
+        </SessionGate>
       </Screen>
     );
   }

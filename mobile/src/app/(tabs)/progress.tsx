@@ -6,6 +6,7 @@ import Target from "lucide-react-native/icons/target";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { formatShortDate, type MemberProgressDto, type WorkoutLogDto } from "@core/models/member-api";
+import { SessionGate } from "@/components/console";
 import { Panel, ProgressBar, StatCard, WeeklyChart } from "@/components/dashboard";
 import { HistoryList } from "@/components/history-list";
 import { Screen } from "@/components/screen";
@@ -65,10 +66,10 @@ export default function ProgressScreen() {
         <PageIntro eyebrow="Your progress" title="Track every session.">
           Log in with your Gymmy member account to record workouts and view training trends.
         </PageIntro>
-        <EmptyState title="Login required" message="Sign in to track your workouts and weekly goal adherence.">
+        <SessionGate message="Sign in to track your workouts and weekly goal adherence.">
           <Button label="Login" onPress={() => go("/login?next=/progress")} />
           <Button variant="outline" label="Create account" onPress={() => go("/register?next=/progress")} />
-        </EmptyState>
+        </SessionGate>
       </Screen>
     );
   }
